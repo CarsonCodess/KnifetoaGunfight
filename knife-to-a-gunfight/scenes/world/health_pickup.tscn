@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://c088lfs63avew"]
+
+[ext_resource type="Script" uid="uid://db58l7eq6tg6i" path="res://scripts/systems/health_pickup.gd" id="1_vavo1"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_aibmn"]
+radius = 18.0
+
+[node name="HealthPickup" type="Area2D" unique_id=806914825]
+collision_layer = 0
+script = ExtResource("1_vavo1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1913806951]
+shape = SubResource("CircleShape2D_aibmn")

@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://ds5oaoa6o8hdb"]
+
+[ext_resource type="Script" uid="uid://c5ixvvnybi1gh" path="res://scripts/enemies/boss.gd" id="1_1ex25"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_utcrb"]
+radius = 32.0
+
+[node name="CharacterBody2D" type="CharacterBody2D" unique_id=1266171192]
+collision_layer = 2
+collision_mask = 7
+motion_mode = 1
+script = ExtResource("1_1ex25")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1928214828]
+shape = SubResource("CircleShape2D_utcrb")

@@ -1,0 +1,780 @@
+extends CanvasLayer
+
+const ARCADE = preload("res://scripts/ui/arcade_theme.gd")
+
+var dash_label: Label
+var shield_label: Label
+var kills_label: Label
+
+var announcement: Label
+var announcement_tween: Tween
+
+var last_wave_title: String = ""
+var boss_was_active: bool = false
+
+var player
+
+var wave_manager
+var wave_label: Label
+
+# HUD
+var hp_bar: ProgressBar
+var xp_bar: ProgressBar
+var hp_label: Label
+var level_label: Label
+var ability_label: Label
+
+var boss_panel: VBoxContainer
+var boss_bar: ProgressBar
+var boss_label: Label
+
+# Upgrade menu
+var overlay: ColorRect
+var cards: HBoxContainer
+
+const MENU_SCREEN = preload(
+	"res://scripts/ui/menu_screen.gd"
+)
+
+var run_menu
+
+var is_game_over: bool = false
+
+func _ready() -> void:
+
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+	player = get_tree().get_first_node_in_group(
+		"player"
+	)
+
+	wave_manager = get_parent().get_node_or_null(
+		"WaveManager"
+	)
+
+	build_hud()
+
+	build_boss_hud()
+
+	build_announcements()
+
+	build_upgrade_menu()
+
+	# Create pause and game-over menus
+	run_menu = MENU_SCREEN.new()
+
+	add_child(run_menu)
+
+	run_menu.hide()
+
+	if is_instance_valid(player):
+
+		player.upgrade_requested.connect(show_upgrades)
+
+		player.died.connect(on_player_died)
+
+
+func build_hud() -> void:
+
+	var hud = VBoxContainer.new()
+
+	hud.theme = ARCADE.make_theme()
+
+	add_child(hud)
+
+	hud.position = Vector2(20, 20)
+	hud.custom_minimum_size = Vector2(300, 0)
+
+	hp_label = Label.new()
+	hud.add_child(hp_label)
+
+	hp_bar = ProgressBar.new()
+	hp_bar.custom_minimum_size = Vector2(300, 16)
+	hp_bar.show_percentage = false
+	hud.add_child(hp_bar)
+
+	level_label = Label.new()
+	hud.add_child(level_label)
+
+	xp_bar = ProgressBar.new()
+	xp_bar.custom_minimum_size = Vector2(300, 10)
+	xp_bar.show_percentage = false
+	hud.add_child(xp_bar)
+
+	ability_label = Label.new()
+	hud.add_child(ability_label)
+	
+	ability_label.hide()
+
+	dash_label = Label.new()
+	dash_label.add_theme_color_override("font_color", ARCADE.CYAN)
+	hud.add_child(dash_label)
+
+	shield_label = Label.new()
+	shield_label.add_theme_color_override("font_color", ARCADE.PURPLE)
+	hud.add_child(shield_label)
+
+	var hp_style = StyleBoxFlat.new()
+	hp_style.bg_color = Color(0.9, 0.2, 0.2)
+
+	hp_bar.add_theme_stylebox_override(
+		"fill",
+		hp_style
+	)
+
+	var xp_style = StyleBoxFlat.new()
+	xp_style.bg_color = Color(0.2, 0.9, 0.4)
+
+	xp_bar.add_theme_stylebox_override(
+		"fill",
+		xp_style
+	)
+	
+	wave_label = Label.new()
+
+	hud.add_child(wave_label)
+	
+	style_progress_bar(hp_bar, ARCADE.PINK)
+	style_progress_bar(xp_bar, ARCADE.CYAN)
+
+	hp_label.add_theme_color_override(
+		"font_color", ARCADE.PINK
+	)
+
+	level_label.add_theme_color_override(
+		"font_color", ARCADE.CYAN
+	)
+	
+	kills_label = Label.new()
+	kills_label.theme = ARCADE.make_theme()
+
+	add_child(kills_label)
+
+	kills_label.set_anchors_and_offsets_preset(
+		Control.PRESET_TOP_RIGHT
+	)
+
+	kills_label.offset_left = -220
+	kills_label.offset_right = -20
+	kills_label.offset_top = 20
+	kills_label.offset_bottom = 60
+
+	kills_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
+func _process(_delta: float) -> void:
+
+	kills_label.text = "KILLS %04d" % GameState.kills
+
+	update_boss_hud()
+
+	if not is_instance_valid(player):
+		return
+
+	hp_bar.max_value = player.max_health
+	hp_bar.value = player.health
+
+	xp_bar.max_value = player.xp_needed
+	xp_bar.value = player.xp
+
+	hp_label.text = "HP: %d / %d" % [
+		roundi(player.health),
+		roundi(player.max_health)
+	]
+
+	level_label.text = "LEVEL %d | %d / %d XP" % [
+		player.level,
+		player.xp,
+		player.xp_needed
+	]
+
+	var dash_text = "LOCKED"
+	var shield_text = "LOCKED"
+
+	if player.dash_unlocked:
+
+		if player.dash_timer <= 0.0:
+			dash_text = "READY"
+		else:
+			dash_text = "%.1fs" % player.dash_timer
+
+	if player.shield_unlocked:
+
+		if player.shield_timer <= 0.0:
+			shield_text = "READY"
+		else:
+			shield_text = "%.1fs" % player.shield_timer
+
+	dash_label.text = "DASH // " + dash_text
+	shield_label.text = "SHIELD // " + shield_text
+
+	ability_label.text = (
+		"Dash: " + dash_text
+		+ " | Shield: " + shield_text
+	)
+	
+	if is_instance_valid(wave_manager):
+
+		wave_label.text = (
+			"WAVE %d | Next wave: %ds" % [
+				wave_manager.wave,
+				ceili(wave_manager.time_until_wave)
+			]
+		)
+	
+	check_announcements()
+
+func build_upgrade_menu() -> void:
+
+	overlay = ColorRect.new()
+
+	add_child(overlay)
+
+	overlay.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+
+	overlay.color = Color(0.03, 0.04, 0.06, 0.94)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	var center = CenterContainer.new()
+
+	overlay.add_child(center)
+
+	center.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+
+	var content = VBoxContainer.new()
+	
+	content.theme = ARCADE.make_theme()
+
+	content.add_theme_constant_override(
+		"separation",
+		20
+	)
+
+	center.add_child(content)
+
+	var title = Label.new()
+
+	title.text = "LEVEL UP!"
+	ARCADE.style_heading(title, 32)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 42)
+
+	content.add_child(title)
+
+	var subtitle = Label.new()
+
+	subtitle.text = "Choose your upgrade"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	content.add_child(subtitle)
+
+	cards = HBoxContainer.new()
+
+	cards.add_theme_constant_override(
+		"separation",
+		16
+	)
+
+	content.add_child(cards)
+
+	overlay.hide()
+
+
+func show_upgrades() -> void:
+
+	if is_game_over:
+		return
+
+	if not is_instance_valid(player):
+		return
+
+	get_tree().paused = true
+
+	AudioManager.play_sfx("upgrade", -5.0)
+
+	overlay.show()
+
+	# Remove previous cards
+	for child in cards.get_children():
+
+		cards.remove_child(child)
+		child.queue_free()
+
+	# Create upgrade pool
+	var pool = [
+		"health",
+		"speed",
+		"damage"
+	]
+
+	if not player.dash_unlocked:
+		pool.append("dash")
+
+	if not player.shield_unlocked:
+		pool.append("shield")
+
+	pool.shuffle()
+
+	var reveal_tween = create_tween().set_pause_mode(
+		Tween.TWEEN_PAUSE_PROCESS
+	)
+
+	# Create three different cards
+	for i in range(3):
+
+		var upgrade = roll_upgrade(pool[i])
+
+		var button = Button.new()
+
+		button.text = upgrade["text"]
+
+		button.custom_minimum_size = Vector2(240, 240)
+
+		button.add_theme_font_size_override(
+			"font_size", 28
+		)
+
+		button.add_theme_color_override(
+			"font_color",
+			upgrade["color"]
+		)
+
+		var style = StyleBoxFlat.new()
+
+		style.bg_color = Color(0.10, 0.12, 0.16)
+		style.border_color = upgrade["color"]
+
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(10)
+
+		button.add_theme_stylebox_override(
+			"normal",
+			style
+		)
+		
+		ARCADE.style_button(button, upgrade["color"])
+
+		button.disabled = true
+		button.modulate.a = 0.0
+
+		cards.add_child(button)
+
+		button.pressed.connect(
+			choose_upgrade.bind(upgrade)
+		)
+
+		reveal_tween.tween_property(
+			button,
+			"modulate:a",
+			1.0,
+			0.20
+		)
+
+	reveal_tween.finished.connect(enable_cards)
+	
+
+
+func enable_cards() -> void:
+
+	for child in cards.get_children():
+
+		if child is Button:
+			child.disabled = false
+
+
+func roll_upgrade(id: String) -> Dictionary:
+
+	if id == "dash":
+
+		return {
+			"id": "dash",
+			"multiplier": 1.0,
+			"color": Color.GOLD,
+			"text": "ABILITY\n\nDASH\n\nUnlock dash"
+		}
+
+	if id == "shield":
+
+		return {
+			"id": "shield",
+			"multiplier": 1.0,
+			"color": Color.GOLD,
+			"text": "ABILITY\n\nSHIELD\n\nUnlock shield"
+		}
+
+	var roll = randf()
+
+	var rarity: int = 0
+
+	if roll < 0.05:
+		rarity = 2
+
+	elif roll < 0.30:
+		rarity = 1
+
+	var rarity_names = [
+		"COMMON",
+		"RARE",
+		"EPIC"
+	]
+
+	var rarity_colors = [
+		Color.LIGHT_GRAY,
+		Color.CORNFLOWER_BLUE,
+		Color.MEDIUM_PURPLE
+	]
+
+	var multiplier: float = 1.0
+	var upgrade_name: String = ""
+
+	match id:
+
+		"health":
+
+			upgrade_name = "SECOND WIND"
+
+			multiplier = [1.25, 1.50, 1.75][rarity]
+
+		"speed":
+
+			upgrade_name = "ADRENALINE"
+
+			multiplier = [1.10, 1.15, 1.20][rarity]
+
+		"damage":
+
+			upgrade_name = "SHARPENED EDGE"
+
+			multiplier = [1.20, 1.35, 1.50][rarity]
+
+	var improvement = roundi(
+		(multiplier - 1.0) * 100
+	)
+
+	var card_text = "%s\n\n%s\n\n+%d%% %s" % [
+		rarity_names[rarity],
+		upgrade_name,
+		improvement,
+		id.to_upper()
+	]
+
+	return {
+		"id": id,
+		"multiplier": multiplier,
+		"color": rarity_colors[rarity],
+		"text": card_text
+	}
+
+
+func choose_upgrade(upgrade: Dictionary) -> void:
+
+	if not is_instance_valid(player):
+		return
+
+	var success = player.apply_upgrade(
+		upgrade["id"],
+		upgrade["multiplier"]
+	)
+
+	if not success:
+		return
+
+	if player.pending_upgrades > 0:
+
+		show_upgrades()
+
+	else:
+		
+		var rarity_text = str(upgrade["text"]).to_upper()
+
+		if "LEGENDARY" in rarity_text:
+			AudioManager.play_sfx("legendary", -5.0)
+
+		elif "RARE" in rarity_text:
+			AudioManager.play_sfx("rare", -6.0)
+
+		else:
+			AudioManager.play_sfx("click")
+		
+		overlay.hide()
+
+		get_tree().paused = false
+
+func build_boss_hud() -> void:
+
+	boss_panel = VBoxContainer.new()
+
+	add_child(boss_panel)
+
+	boss_panel.set_anchors_and_offsets_preset(
+		Control.PRESET_CENTER_BOTTOM
+	)
+
+	boss_panel.offset_left = -275
+	boss_panel.offset_right = 275
+	boss_panel.offset_top = -80
+	boss_panel.offset_bottom = -20
+
+	boss_label = Label.new()
+
+	boss_label.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+
+	boss_label.add_theme_font_size_override(
+		"font_size",
+		20
+	)
+
+	boss_panel.add_child(boss_label)
+
+	boss_bar = ProgressBar.new()
+
+	boss_bar.custom_minimum_size = Vector2(550, 18)
+
+	boss_bar.show_percentage = false
+
+	var style = StyleBoxFlat.new()
+
+	style.bg_color = Color(0.9, 0.1, 0.2)
+
+	boss_bar.add_theme_stylebox_override(
+		"fill",
+		style
+	)
+
+	boss_panel.add_child(boss_bar)
+
+	boss_panel.hide()
+
+
+func update_boss_hud() -> void:
+
+	var boss = get_tree().get_first_node_in_group(
+		"bosses"
+	)
+
+	if not is_instance_valid(boss):
+
+		boss_panel.hide()
+
+		return
+
+	if boss.is_queued_for_deletion():
+
+		boss_panel.hide()
+
+		return
+
+	boss_panel.show()
+
+	boss_bar.max_value = boss.max_health
+	boss_bar.value = boss.health
+
+	boss_label.text = "THE OVERKILL | %d / %d HP" % [
+		roundi(boss.health),
+		roundi(boss.max_health)
+	]
+
+	if boss.is_enraged():
+
+		boss_label.text += " | ENRAGED"
+
+func _unhandled_input(event: InputEvent) -> void:
+
+	if is_game_over:
+		return
+
+	# Do not interrupt upgrade selection
+	if overlay.visible:
+		return
+
+	if event.is_action_pressed("pause"):
+
+		if event.is_echo():
+			return
+
+		get_viewport().set_input_as_handled()
+
+		if run_menu.visible:
+
+			if run_menu.settings_open:
+
+				show_pause_menu()
+
+			else:
+
+				resume_game()
+
+		else:
+
+			show_pause_menu()
+
+
+func show_pause_menu() -> void:
+
+	get_tree().paused = true
+
+	run_menu.show_menu(
+		"PAUSED",
+		"",
+		[
+			["Resume", resume_game],
+			["Settings", show_pause_settings],
+			["Restart run", GameState.restart_run],
+			["Main menu", GameState.go_to_main_menu]
+		]
+	)
+
+
+func resume_game() -> void:
+
+	run_menu.hide()
+
+	get_tree().paused = false
+
+
+func show_pause_settings() -> void:
+
+	run_menu.show_settings(show_pause_menu)
+
+
+func on_player_died(final_level: int) -> void:
+
+	is_game_over = true
+	
+	AudioManager.play_sfx("game_over", -5.0)
+	AudioManager.stop_music()
+
+	call_deferred(
+		"show_game_over",
+		final_level
+	)
+
+
+func show_game_over(final_level: int) -> void:
+
+	get_tree().paused = true
+
+	overlay.hide()
+
+	var final_wave = 0
+	var survival_time = 0.0
+
+	if is_instance_valid(wave_manager):
+
+		final_wave = wave_manager.wave
+
+		survival_time = wave_manager.elapsed_time
+
+	GameState.record_run(
+		final_wave,
+		final_level,
+		survival_time
+	)
+
+	var summary = (
+		"Maybe bring a gun next time.\n\n"
+		+ "Survival time: %s\n" % GameState.format_time(
+			survival_time
+		)
+		+ "Wave reached: %d\n" % final_wave
+		+ "Level reached: %d\n" % final_level
+		+ "Enemies killed: %d\n" % GameState.kills
+		+ "Bosses defeated: %d" % GameState.boss_kills
+	)
+
+	run_menu.show_menu(
+		"GAME OVER",
+		summary,
+		[
+			["Try again", GameState.start_run],
+			["Main menu", GameState.go_to_main_menu]
+		]
+	)
+	
+func style_progress_bar(bar: ProgressBar, color: Color):
+	var background = StyleBoxFlat.new()
+	background.bg_color = color.darkened(0.85)
+
+	var fill = StyleBoxFlat.new()
+	fill.bg_color = color
+
+	bar.add_theme_stylebox_override("background", background)
+	bar.add_theme_stylebox_override("fill", fill)
+
+	bar.show_percentage = false
+
+func build_announcements():
+	announcement = Label.new()
+
+	announcement.theme = ARCADE.make_theme()
+	announcement.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	announcement.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	announcement.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	add_child(announcement)
+
+	announcement.set_anchors_and_offsets_preset(
+		Control.PRESET_CENTER_TOP
+	)
+
+	announcement.offset_left = -450
+	announcement.offset_right = 450
+	announcement.offset_top = 110
+	announcement.offset_bottom = 180
+
+	ARCADE.style_heading(announcement, 24)
+
+	announcement.hide()
+
+
+func announce(message: String, color: Color):
+	if announcement_tween and announcement_tween.is_valid():
+		announcement_tween.kill()
+
+	announcement.text = message
+	announcement.add_theme_color_override("font_color", color)
+
+	announcement.modulate.a = 1.0
+	announcement.show()
+
+	announcement_tween = create_tween()
+
+	announcement_tween.tween_interval(1.5)
+
+	announcement_tween.tween_property(
+		announcement,
+		"modulate:a",
+		0.0,
+		0.6
+	)
+
+	announcement_tween.finished.connect(
+		func(): announcement.hide()
+	)
+
+
+func check_announcements():
+	if GameState.tutorial_mode:
+		return
+
+	if is_instance_valid(wave_label):
+		var wave_title = wave_label.text.get_slice("|", 0).strip_edges()
+
+		if wave_title.begins_with("WAVE") and wave_title != last_wave_title:
+			last_wave_title = wave_title
+			announce(wave_title, ARCADE.CYAN)
+			AudioManager.play_sfx("wave")
+
+	var boss_active = not get_tree().get_nodes_in_group("bosses").is_empty()
+
+	if boss_active and not boss_was_active:
+		announce("BOSS INCOMING", ARCADE.PINK)
+		AudioManager.play_sfx("boss", -5.0)
+
+	boss_was_active = boss_active

@@ -1,0 +1,515 @@
+extends CharacterBody2D
+
+signal upgrade_requested
+signal died(final_level: int)
+
+var level: int = 1
+var xp: int = 0
+var xp_needed: int = 18
+var pending_upgrades: int = 0
+
+# Movement
+@export var move_speed: float = 300.0
+
+# Health
+@export var max_health: float = 100.0
+@onready var health: float = max_health
+
+@onready var combat_fx = (
+	get_parent().get_node_or_null("CombatFX")
+)
+
+# Stab
+@export var stab_damage: float = 30.0
+@export var stab_cooldown: float = 0.25
+
+# Lunge
+@export var lunge_damage: float = 60.0
+@export var lunge_speed: float = 850.0
+@export var lunge_duration: float = 0.18
+@export var lunge_cooldown: float = 1.5
+
+# Dash
+@export var dash_unlocked: bool = false
+@export var dash_speed: float = 1000.0
+@export var dash_duration: float = 0.18
+@export var dash_cooldown: float = 2.5
+
+# Shield
+@export var shield_unlocked: bool = false
+@export var shield_duration: float = 1.0
+@export var shield_cooldown: float = 8.0
+
+# Cooldown timers
+var stab_timer: float = 0.0
+var lunge_timer: float = 0.0
+var dash_timer: float = 0.0
+var shield_timer: float = 0.0
+
+# Active ability timers
+var lunge_remaining: float = 0.0
+var dash_remaining: float = 0.0
+var shield_remaining: float = 0.0
+
+# Ability directions
+var lunge_direction: Vector2 = Vector2.ZERO
+var dash_direction: Vector2 = Vector2.ZERO
+
+# Attack information
+var attack_flash: float = 0.0
+var enemies_hit: Dictionary = {}
+
+var attack_shape = RectangleShape2D.new()
+var attack_query = PhysicsShapeQueryParameters2D.new()
+
+
+func _ready() -> void:
+
+	add_to_group("player")
+
+	attack_shape.size = Vector2(50, 40)
+	attack_query.shape = attack_shape
+	attack_query.collision_mask = 2
+	attack_query.collide_with_bodies = true
+
+
+func _physics_process(delta: float) -> void:
+
+	update_timers(delta)
+
+	var direction = Input.get_vector(
+		"move_left",
+		"move_right",
+		"move_up",
+		"move_down"
+	)
+
+	# Shield can be activated while moving or attacking
+	if Input.is_action_just_pressed("shield"):
+		activate_shield()
+		
+
+	# Player can only start movement abilities
+	# when not already lunging or dashing
+	if dash_remaining <= 0.0 and lunge_remaining <= 0.0:
+
+		velocity = direction * move_speed
+
+		var mouse_direction = (
+			get_global_mouse_position() - global_position
+		)
+
+		if mouse_direction.length_squared() > 0.1:
+			rotation = mouse_direction.angle()
+
+		# Dash
+		if Input.is_action_just_pressed("dash"):
+			if dash_unlocked and dash_timer <= 0.0:
+				start_dash(direction)
+				
+
+		# Lunge
+		elif Input.is_action_just_pressed("lunge"):
+			if lunge_timer <= 0.0:
+				start_lunge()
+				
+
+		# Stab
+		elif Input.is_action_just_pressed("stab"):
+			if stab_timer <= 0.0:
+				stab()
+				
+
+	# Active dash movement
+	if dash_remaining > 0.0:
+
+		velocity = dash_direction * dash_speed
+
+		move_and_slide()
+
+	# Active lunge movement
+	elif lunge_remaining > 0.0:
+
+		velocity = lunge_direction * lunge_speed
+
+		move_and_slide()
+
+		attack_flash = 0.06
+
+		deal_attack_damage(lunge_damage)
+
+	# Normal movement
+	else:
+		move_and_slide()
+
+	queue_redraw()
+
+
+func update_timers(delta: float) -> void:
+
+	stab_timer = maxf(0.0, stab_timer - delta)
+	lunge_timer = maxf(0.0, lunge_timer - delta)
+	dash_timer = maxf(0.0, dash_timer - delta)
+	shield_timer = maxf(0.0, shield_timer - delta)
+
+	lunge_remaining = maxf(0.0, lunge_remaining - delta)
+	dash_remaining = maxf(0.0, dash_remaining - delta)
+	shield_remaining = maxf(0.0, shield_remaining - delta)
+
+	attack_flash = maxf(0.0, attack_flash - delta)
+
+
+func stab() -> void:
+
+	stab_timer = stab_cooldown
+	attack_flash = 0.1
+
+	enemies_hit.clear()
+
+	deal_attack_damage(stab_damage)
+	
+	AudioManager.play_sfx("stab")
+
+
+func start_lunge() -> void:
+
+	lunge_timer = lunge_cooldown
+	lunge_remaining = lunge_duration
+
+	lunge_direction = Vector2.RIGHT.rotated(rotation)
+
+	enemies_hit.clear()
+	
+	AudioManager.play_sfx("lunge")
+
+
+func start_dash(direction: Vector2) -> void:
+
+	dash_timer = dash_cooldown
+	dash_remaining = dash_duration
+
+	# Dash in the movement direction
+	if direction.length_squared() > 0.0:
+
+		dash_direction = direction.normalized()
+
+	# Dash toward the mouse if standing still
+	else:
+
+		dash_direction = Vector2.RIGHT.rotated(rotation)
+
+	AudioManager.play_sfx("dash")
+	print("Dash activated!")
+
+
+func activate_shield() -> void:
+
+	if not shield_unlocked:
+		return
+
+	if shield_timer > 0.0:
+		return
+
+	shield_timer = shield_cooldown
+	shield_remaining = shield_duration
+
+	AudioManager.play_sfx("shield")
+	print("Shield activated!")
+
+
+func deal_attack_damage(damage: float) -> void:
+
+	attack_query.transform = global_transform * Transform2D(
+		0.0,
+		Vector2(41, 0)
+	)
+
+	var results = get_world_2d().direct_space_state.intersect_shape(
+		attack_query,
+		32
+	)
+
+	var hit_something = false
+
+	for result in results:
+
+		var enemy = result["collider"]
+
+		var enemy_id = enemy.get_instance_id()
+
+		if enemies_hit.has(enemy_id):
+			continue
+
+		if enemy.has_method("take_damage"):
+
+			enemies_hit[enemy_id] = true
+
+			enemy.take_damage(damage)
+
+			hit_something = true
+
+	# Impact feedback
+	if hit_something and is_instance_valid(combat_fx):
+
+		if lunge_remaining > 0.0:
+
+			combat_fx.shake(2.8)
+
+			combat_fx.hitstop(0.035)
+
+		else:
+
+			combat_fx.shake(1.0)
+
+
+func take_damage(amount: float) -> void:
+
+	if is_queued_for_deletion():
+		return
+
+	# Invulnerability during dash
+	if dash_remaining > 0.0:
+
+		print("Damage dodged!")
+
+		return
+
+	# Protection from shield
+	if shield_remaining > 0.0:
+		AudioManager.play_sfx("shield_break")
+		print("Damage blocked!")
+
+		return
+
+	# Normal damage
+	health = maxf(0.0, health - amount)
+	
+	if GameState.tutorial_mode:
+
+		health = maxf(1.0, health)
+
+	$NeonBody.flash_hit()
+
+	if is_instance_valid(combat_fx):
+
+		combat_fx.burst(
+			global_position,
+			Color("#FF416C"),
+			10,
+			180.0
+		)
+
+		combat_fx.damage_number(
+			global_position,
+			amount,
+			Color("#FF416C")
+		)
+
+		combat_fx.shake(3.0)
+		
+	AudioManager.play_sfx("player_hit")
+	print("Player HP: ", health)
+
+	if health <= 0.0:
+		die()
+
+
+func die() -> void:
+
+	print("Player died!")
+
+	queue_free()
+
+	died.emit(level)
+
+
+func _draw() -> void:
+
+	var cyan = Color("#00E5FF")
+
+	# Neon stabbing effect
+	if attack_flash > 0.0:
+
+		var alpha = clampf(
+			attack_flash / 0.1,
+			0.0,
+			1.0
+		)
+
+		var strike = PackedVector2Array([
+			Vector2(14, -9),
+			Vector2(50, -5),
+			Vector2(66, 0),
+			Vector2(50, 5),
+			Vector2(14, 9)
+		])
+
+		draw_colored_polygon(
+			strike,
+			Color(0.0, 0.9, 1.0, alpha * 0.35)
+		)
+
+		draw_line(
+			Vector2(15, 0),
+			Vector2(66, 0),
+			Color(0.8, 1.0, 1.0, alpha),
+			2.5,
+			true
+		)
+
+		draw_arc(
+			Vector2.ZERO,
+			48.0,
+			deg_to_rad(-22.0),
+			deg_to_rad(22.0),
+			20,
+			Color(0.0, 0.9, 1.0, alpha * 0.6),
+			2.0,
+			true
+		)
+
+	# Animated shield
+	if shield_remaining > 0.0:
+
+		var angle = (
+			shield_duration - shield_remaining
+		) * TAU * 1.5
+
+		draw_circle(
+			Vector2.ZERO,
+			32.0,
+			Color(0.0, 0.8, 1.0, 0.08)
+		)
+
+		draw_arc(
+			Vector2.ZERO,
+			26.0,
+			0.0,
+			TAU,
+			64,
+			Color(0.0, 0.9, 1.0, 0.25),
+			1.0,
+			true
+		)
+
+		for i in range(4):
+
+			var start = angle + i * TAU / 4.0
+
+			draw_arc(
+				Vector2.ZERO,
+				30.0,
+				start,
+				start + 1.2,
+				24,
+				cyan,
+				2.5,
+				true
+			)
+			
+func add_xp(amount: int) -> void:
+
+	xp += amount
+
+	var levels_gained: int = 0
+
+	while xp >= xp_needed:
+
+		xp -= xp_needed
+
+		level += 1
+		levels_gained += 1
+
+		match level:
+			2:
+				xp_needed = 25
+			3:
+				xp_needed = 35
+			4:
+				xp_needed = 50
+			_:
+				xp_needed = ceili(
+					30.0 * pow(1.25, level - 1)
+				)
+
+		print("Reached level ", level)
+
+	if levels_gained > 0:
+		request_upgrades(levels_gained)
+
+
+func request_upgrades(amount: int) -> void:
+
+	if amount <= 0:
+		return
+
+	var was_empty = pending_upgrades == 0
+
+	pending_upgrades += amount
+
+	if was_empty:
+		upgrade_requested.emit()
+	
+func apply_upgrade(
+	upgrade_id: String,
+	multiplier: float = 1.0
+) -> bool:
+
+	if pending_upgrades <= 0:
+		return false
+
+	match upgrade_id:
+
+		"dash":
+
+			if dash_unlocked:
+				return false
+
+			dash_unlocked = true
+
+		"shield":
+
+			if shield_unlocked:
+				return false
+
+			shield_unlocked = true
+
+		"health":
+
+			var old_health = max_health
+
+			max_health *= multiplier
+
+			health += max_health - old_health
+
+		"speed":
+
+			move_speed *= multiplier
+
+		"damage":
+
+			stab_damage *= multiplier
+			lunge_damage *= multiplier
+
+		_:
+			return false
+
+	pending_upgrades -= 1
+
+	print("Upgrade obtained: ", upgrade_id)
+
+	return true
+	
+func heal(amount: float) -> float:
+
+	if health <= 0.0 or is_queued_for_deletion():
+		return 0.0
+
+	var old_health = health
+
+	health = minf(
+		max_health,
+		health + amount
+	)
+
+	return health - old_health

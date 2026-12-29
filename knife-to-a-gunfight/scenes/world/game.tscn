@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://8r8ggb6at4"]
+
+[ext_resource type="PackedScene" uid="uid://djxxvx370mjx2" path="res://scenes/player/player.tscn" id="1_w44h4"]
+[ext_resource type="Script" uid="uid://b74uo1abwc3n1" path="res://scripts/ui/game_ui.gd" id="3_3iwug"]
+[ext_resource type="Script" uid="uid://cqum3pvi14aa1" path="res://scripts/systems/wave_manager.gd" id="3_r5nxa"]
+[ext_resource type="Script" uid="uid://62guqnp6pfw3" path="res://scripts/systems/arena.gd" id="4_r5nxa"]
+[ext_resource type="Script" uid="uid://dsid1nb1s81gc" path="res://scripts/systems/tutorial_controller.gd" id="5_h30v7"]
+[ext_resource type="Script" uid="uid://cykdjjo857k7f" path="res://scripts/visuals/combat_fx.gd" id="6_sarsd"]
+
+[node name="Game" type="Node2D" unique_id=615462436]
+
+[node name="Arena" type="Node2D" parent="." unique_id=260544690]
+script = ExtResource("4_r5nxa")
+
+[node name="Player" parent="." unique_id=599074232 instance=ExtResource("1_w44h4")]
+position = Vector2(1200, 800)
+
+[node name="WaveManager" type="Node2D" parent="." unique_id=773881099]
+script = ExtResource("3_r5nxa")
+
+[node name="GameUI" type="CanvasLayer" parent="." unique_id=724621068]
+layer = 2
+script = ExtResource("3_3iwug")
+
+[node name="TutorialController" type="Node2D" parent="." unique_id=155980637]
+script = ExtResource("5_h30v7")
+
+[node name="CombatFX" type="Node2D" parent="." unique_id=1538510913]
+script = ExtResource("6_sarsd")

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cihghqnonn4xq"]
+
+[ext_resource type="Script" uid="uid://ql5rph5owp3n" path="res://scripts/systems/experience_orb.gd" id="1_k0mnw"]
+
+[node name="ExperienceOrb" type="Node2D" unique_id=70077429]
+script = ExtResource("1_k0mnw")

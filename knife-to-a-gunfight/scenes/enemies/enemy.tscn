@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://b58vtu0837ajj"]
+
+[ext_resource type="Script" uid="uid://c3q3bijcfbooi" path="res://scripts/enemies/enemy.gd" id="1_8e3ao"]
+[ext_resource type="Texture2D" uid="uid://b1d0o4x5wvye8" path="res://icon.svg" id="1_pnhpx"]
+[ext_resource type="Script" uid="uid://5wvn0805hcrh" path="res://scripts/visuals/neon_body.gd" id="3_38ino"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_rnbc0"]
+radius = 16.0
+
+[node name="Enemy" type="CharacterBody2D" unique_id=581889211]
+collision_layer = 2
+collision_mask = 7
+motion_mode = 1
+script = ExtResource("1_8e3ao")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=634436724]
+visible = false
+modulate = Color(1, 0.043873906, 0, 1)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("1_pnhpx")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=703743668]
+shape = SubResource("CircleShape2D_rnbc0")
+
+[node name="NeonBody" type="Node2D" parent="." unique_id=1224873171]
+script = ExtResource("3_38ino")

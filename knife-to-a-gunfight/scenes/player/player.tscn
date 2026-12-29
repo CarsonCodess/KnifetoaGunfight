@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://djxxvx370mjx2"]
+
+[ext_resource type="Texture2D" uid="uid://b1d0o4x5wvye8" path="res://icon.svg" id="1_8afob"]
+[ext_resource type="Script" uid="uid://bp86xa6nxkw67" path="res://scripts/player/player.gd" id="1_dovo2"]
+[ext_resource type="Script" uid="uid://5wvn0805hcrh" path="res://scripts/visuals/neon_body.gd" id="3_gmlin"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_bv4oc"]
+radius = 16.0
+
+[node name="Player" type="CharacterBody2D" unique_id=599074232]
+collision_mask = 6
+motion_mode = 1
+script = ExtResource("1_dovo2")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=121850803]
+visible = false
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("1_8afob")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1713483487]
+shape = SubResource("CircleShape2D_bv4oc")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1726903203]
+limit_left = 0
+limit_top = 0
+limit_right = 2400
+limit_bottom = 1600
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
+
+[node name="NeonBody" type="Node2D" parent="." unique_id=652036056]
+script = ExtResource("3_gmlin")
