@@ -10,8 +10,8 @@ enum Attack {
 	SPIRAL
 }
 
+# Visual information
 var visual_angle: float = 0.0
-
 var hit_flash: float = 0.0
 
 @onready var combat_fx = (
@@ -32,7 +32,7 @@ var path_follower = preload(
 var max_health: float = 600.0
 var health: float = 600.0
 var move_speed: float = 85.0
-var bullet_damage: float = 12.0
+var bullet_damage: float = 20.0
 var preferred_distance: float = 130.0
 
 # Attack information
@@ -49,6 +49,9 @@ var spiral_remaining: int = 0
 var spiral_timer: float = 0.0
 var spiral_angle: float = 0.0
 
+var spiral_arms: int = 3
+var spiral_bullets_fired: int = 0
+
 var player
 
 
@@ -60,7 +63,7 @@ func _ready() -> void:
 
 	health = max_health
 
-	bullet_damage += 3.0 * (boss_number - 1)
+	bullet_damage += 6.0 * (boss_number - 1)
 
 	print("Boss ", boss_number, " spawned!")
 
@@ -94,12 +97,14 @@ func _physics_process(delta: float) -> void:
 		player.global_position
 	)
 
+	# Stand still while charging or performing a spiral
 	if warning_active or spiral_remaining > 0:
 
 		velocity = Vector2.ZERO
 
 		path_follower.reset()
 
+	# Approach player
 	elif distance > preferred_distance or not clear_shot:
 
 		var speed = move_speed
@@ -125,6 +130,7 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
+	# Continue active attacks even if vision becomes blocked
 	if clear_shot or warning_active or spiral_remaining > 0:
 
 		update_attack(delta)
@@ -133,7 +139,7 @@ func _physics_process(delta: float) -> void:
 
 
 func is_enraged() -> bool:
-	
+
 	return health <= max_health * 0.5
 
 
@@ -141,6 +147,7 @@ func update_attack(delta: float) -> void:
 
 	# Charging an attack
 	if warning_active:
+
 		warning_timer -= delta
 
 		if warning_timer <= 0.0:
@@ -158,23 +165,34 @@ func update_attack(delta: float) -> void:
 
 		if spiral_timer <= 0.0:
 
-			fire_bullet(spiral_angle, 400.0)
+			for i in range(spiral_arms):
 
-			fire_bullet(
-				spiral_angle + PI,
-				400.0
-			)
+				var angle = (
+					spiral_angle
+					+ TAU * i / float(spiral_arms)
+				)
 
-			spiral_angle += deg_to_rad(23.0)
+				fire_bullet(angle, 400.0)
+
+				spiral_bullets_fired += 1
+
+			spiral_angle += deg_to_rad(16.0)
 
 			spiral_remaining -= 1
 
-			spiral_timer = 0.10
+			spiral_timer = 0.085
 
 			if is_enraged():
-				spiral_timer = 0.07
+
+				spiral_timer = 0.065
 
 			if spiral_remaining == 0:
+
+				print(
+					"Spiral bullets fired: ",
+					spiral_bullets_fired
+				)
+
 				finish_attack()
 
 		return
@@ -189,8 +207,10 @@ func update_attack(delta: float) -> void:
 		).angle()
 
 		warning_active = true
+
 		warning_timer = 0.65
-		
+
+		# Play once when charging begins
 		AudioManager.play_sfx("boss_charge", -10.0)
 
 
@@ -198,34 +218,55 @@ func execute_attack() -> void:
 
 	match attack_pattern:
 
+		# Wide targeted barrage
 		Attack.BARRAGE:
-			AudioManager.play_sfx("boss_barrage", -16.0)
-			var spread_count = 5
+
+			AudioManager.play_sfx(
+				"boss_barrage",
+				-16.0
+			)
+
+			var spread_count = 13
 
 			if is_enraged():
-				spread_count = 7
 
-			var center = (spread_count - 1) / 2.0
+				spread_count = 19
+
+			var center = (
+				(spread_count - 1) / 2.0
+			)
 
 			for i in range(spread_count):
 
 				var offset = (
-					(i - center) * deg_to_rad(14.0)
+					(i - center) * deg_to_rad(8.0)
 				)
 
 				fire_bullet(
 					locked_angle + offset,
-					500.0
+					525.0
 				)
+
+			print(
+				"Barrage bullets fired: ",
+				spread_count
+			)
 
 			finish_attack()
 
+		# Circular shockwave
 		Attack.SHOCKWAVE:
-			AudioManager.play_sfx("boss_shockwave", -5.0)
-			var bullet_count = 16
+
+			AudioManager.play_sfx(
+				"boss_shockwave",
+				-5.0
+			)
+
+			var bullet_count = 32
 
 			if is_enraged():
-				bullet_count = 24
+
+				bullet_count = 44
 
 			for i in range(bullet_count):
 
@@ -234,31 +275,50 @@ func execute_attack() -> void:
 					+ TAU * i / float(bullet_count)
 				)
 
-				fire_bullet(angle, 340.0)
+				fire_bullet(angle, 360.0)
+
+			print(
+				"Shockwave bullets fired: ",
+				bullet_count
+			)
 
 			finish_attack()
 
+		# Three rotating projectile streams
 		Attack.SPIRAL:
-			AudioManager.play_sfx("boss_spiral", -10.0)
+
+			AudioManager.play_sfx(
+				"boss_spiral",
+				-10.0
+			)
+
 			spiral_angle = locked_angle
-			spiral_remaining = 8
+
+			spiral_remaining = 18
+
+			spiral_arms = 3
+
 			spiral_timer = 0.0
 
+			spiral_bullets_fired = 0
+
 			if is_enraged():
-				spiral_remaining = 14
+
+				spiral_remaining = 24
 
 
 func finish_attack() -> void:
 
+	# Cycle through all three attacks
 	attack_pattern = (attack_pattern + 1) % 3
 
 	if is_enraged():
 
-		attack_timer = 0.9
+		attack_timer = 0.6
 
 	else:
 
-		attack_timer = 1.5
+		attack_timer = 1.1
 
 
 func fire_bullet(
@@ -293,9 +353,19 @@ func take_damage(amount: float) -> void:
 
 	health = maxf(0.0, health - amount)
 
+	# Enrage sound plays once at half health
 	if is_enraged() and not was_enraged and health > 0.0:
-		AudioManager.play_sfx("boss_enrage", -5.0)
-	AudioManager.play_sfx("boss_hit", -14.0)
+
+		AudioManager.play_sfx(
+			"boss_enrage",
+			-5.0
+		)
+
+	AudioManager.play_sfx(
+		"boss_hit",
+		-14.0
+	)
+
 	hit_flash = 0.09
 
 	if is_instance_valid(combat_fx):
@@ -321,8 +391,16 @@ func take_damage(amount: float) -> void:
 
 func die() -> void:
 
+	if is_queued_for_deletion():
+		return
+
 	GameState.boss_kills += 1
-	AudioManager.play_sfx("boss_death", -5.0)
+
+	AudioManager.play_sfx(
+		"boss_death",
+		-5.0
+	)
+
 	if is_instance_valid(combat_fx):
 
 		combat_fx.burst(
@@ -447,6 +525,7 @@ func _draw() -> void:
 			true
 		)
 
+		# Indicate barrage direction
 		if attack_pattern == Attack.BARRAGE:
 
 			var direction = (
