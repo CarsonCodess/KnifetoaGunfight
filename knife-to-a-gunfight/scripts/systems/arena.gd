@@ -2,6 +2,11 @@ extends Node2D
 
 const CELL_SIZE = 64.0
 
+const NAV_CELL_SIZE = 32.0
+const NAV_CLEARANCE = 36.0
+
+var nav_grid_size: Vector2i
+
 @export var map_seed: int = 0
 @export var max_obstacles: int = 14
 
@@ -193,20 +198,22 @@ func setup_player() -> void:
 
 func build_navigation_grid() -> void:
 
+	nav_grid_size = Vector2i(
+		ceili(arena_size.x / NAV_CELL_SIZE),
+		ceili(arena_size.y / NAV_CELL_SIZE)
+	)
+
 	navigation.region = Rect2i(
 		Vector2i.ZERO,
-		grid_size
+		nav_grid_size
 	)
 
 	navigation.cell_size = Vector2(
-		CELL_SIZE,
-		CELL_SIZE
+		NAV_CELL_SIZE,
+		NAV_CELL_SIZE
 	)
 
-	navigation.offset = Vector2(
-		CELL_SIZE / 2.0,
-		CELL_SIZE / 2.0
-	)
+	navigation.offset = Vector2.ONE * NAV_CELL_SIZE * 0.5
 
 	navigation.diagonal_mode = (
 		AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -214,61 +221,35 @@ func build_navigation_grid() -> void:
 
 	navigation.update()
 
-	# Block the outermost navigation cells
-	for x in range(grid_size.x):
+	for x in range(nav_grid_size.x):
 
-		navigation.set_point_solid(
-			Vector2i(x, 0)
-		)
+		for y in range(nav_grid_size.y):
 
-		navigation.set_point_solid(
-			Vector2i(x, grid_size.y - 1)
-		)
+			var cell = Vector2i(x, y)
 
-	for y in range(grid_size.y):
+			var center = (
+				Vector2(cell) * NAV_CELL_SIZE
+				+ navigation.offset
+			)
 
-		navigation.set_point_solid(
-			Vector2i(0, y)
-		)
+			if not point_has_clearance(center):
 
-		navigation.set_point_solid(
-			Vector2i(grid_size.x - 1, y)
-		)
-
-	# Block obstacles and nearby cells
-	for obstacle in obstacle_cells:
-
-		var blocked = obstacle.grow(1)
-
-		for x in range(
-			blocked.position.x,
-			blocked.end.x
-		):
-
-			for y in range(
-				blocked.position.y,
-				blocked.end.y
-			):
-
-				var cell = Vector2i(x, y)
-
-				if navigation.is_in_boundsv(cell):
-
-					navigation.set_point_solid(cell)
+				navigation.set_point_solid(cell)
 
 
 func get_cell(local_position: Vector2) -> Vector2i:
 
 	return Vector2i(
 		clampi(
-			floori(local_position.x / CELL_SIZE),
+			floori(local_position.x / NAV_CELL_SIZE),
 			0,
-			grid_size.x - 1
+			nav_grid_size.x - 1
 		),
+
 		clampi(
-			floori(local_position.y / CELL_SIZE),
+			floori(local_position.y / NAV_CELL_SIZE),
 			0,
-			grid_size.y - 1
+			nav_grid_size.y - 1
 		)
 	)
 
@@ -316,13 +297,14 @@ func nearest_walkable_cell(
 	return Vector2i(-1, -1)
 
 
-func is_valid_spawn(
-	world_position: Vector2
-) -> bool:
+func is_valid_spawn(world_position: Vector2) -> bool:
 
-	var cell = get_cell(
-		to_local(world_position)
-	)
+	var local_position = to_local(world_position)
+
+	if not point_has_clearance(local_position):
+		return false
+
+	var cell = get_cell(local_position)
 
 	return not navigation.is_point_solid(cell)
 
@@ -361,31 +343,14 @@ func get_navigation_path(
 
 	var result = PackedVector2Array()
 
-	# Try a simple direct route first
-	var movement_area = Rect2(
-		origin_local,
-		Vector2.ZERO
-	).expand(target_local).grow(1.0)
+	var world_target = to_global(target_local)
 
-	var direct_route = true
+	# Use direct movement whenever it is physically safe.
+	if can_move_directly(origin, world_target):
 
-	for obstacle in obstacles:
-
-		if movement_area.intersects(
-			obstacle.grow(36.0)
-		):
-
-			direct_route = false
-
-			break
-
-	if direct_route:
-
-		result.append(to_global(target_local))
-
+		result.append(world_target)
 		return result
 
-	# Otherwise calculate a path around obstacles
 	var start = nearest_walkable_cell(origin_local)
 	var end = nearest_walkable_cell(target_local)
 
@@ -407,13 +372,17 @@ func get_navigation_path(
 
 		result.append(to_global(point))
 
-	if get_cell(origin_local) == start:
+	# Add the exact destination when safely reachable.
+	if can_move_directly(result[-1], world_target):
 
-		result.remove_at(0)
+		result.append(world_target)
 
-	if get_cell(target_local) == end:
+	# Skip unnecessary nearby waypoints.
+	for i in range(mini(result.size() - 1, 5), 0, -1):
 
-		result.append(to_global(target_local))
+		if can_move_directly(origin, result[i]):
+
+			return result.slice(i)
 
 	return result
 
@@ -473,3 +442,92 @@ func _draw() -> void:
 		false,
 		6.0
 	)
+
+func point_has_clearance(point: Vector2) -> bool:
+
+	var margin = Vector2.ONE * NAV_CLEARANCE
+
+	var safe_bounds = Rect2(
+		margin,
+		arena_size - margin * 2.0
+	)
+
+	if not safe_bounds.has_point(point):
+		return false
+
+	for obstacle in obstacles:
+
+		if obstacle.grow(NAV_CLEARANCE).has_point(point):
+
+			return false
+
+	return true
+
+func can_move_directly(
+	origin: Vector2,
+	target: Vector2
+) -> bool:
+
+	var a = to_local(origin)
+	var b = to_local(target)
+
+	if not point_has_clearance(a):
+		return false
+
+	if not point_has_clearance(b):
+		return false
+
+	for obstacle in obstacles:
+
+		var expanded = obstacle.grow(NAV_CLEARANCE)
+
+		if segment_hits_rect(a, b, expanded):
+
+			return false
+
+	return true
+
+
+func segment_hits_rect(
+	a: Vector2,
+	b: Vector2,
+	rect: Rect2
+) -> bool:
+
+	if rect.has_point(a) or rect.has_point(b):
+		return true
+
+	var top_left = rect.position
+
+	var top_right = Vector2(
+		rect.end.x,
+		rect.position.y
+	)
+
+	var bottom_left = Vector2(
+		rect.position.x,
+		rect.end.y
+	)
+
+	var bottom_right = rect.end
+
+	var corners = [
+		top_left,
+		top_right,
+		bottom_right,
+		bottom_left
+	]
+
+	for i in range(4):
+
+		var hit = Geometry2D.segment_intersects_segment(
+			a,
+			b,
+			corners[i],
+			corners[(i + 1) % 4]
+		)
+
+		if hit != null:
+			return true
+
+	return false

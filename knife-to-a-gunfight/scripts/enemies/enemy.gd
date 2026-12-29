@@ -32,6 +32,18 @@ var path_follower = preload(
 
 @export var drop_xp: bool = true
 
+var separation_shape = CircleShape2D.new()
+
+var separation_query = (
+	PhysicsShapeQueryParameters2D.new()
+)
+
+var separation_timer: float = 0.0
+var separation_force: Vector2 = Vector2.ZERO
+
+const SEPARATION_RADIUS = 64.0
+const SEPARATION_STRENGTH = 0.9
+
 # Enemy stats
 var health: float = 50.0
 var move_speed: float = 110.0
@@ -42,6 +54,10 @@ var bullet_speed: float = 400.0
 var bullet_damage: float = 10.0
 var fire_interval: float = 1.4
 var bullet_color: Color = Color.YELLOW
+
+var flank_angle: float = 0.0
+var flank_timer: float = 0.0
+var flank_target: Vector2 = Vector2.ZERO
 
 # Burst system
 var burst_count: int = 1
@@ -59,9 +75,21 @@ var player: Node2D
 
 func _ready() -> void:
 
+	separation_shape.radius = SEPARATION_RADIUS
+
+	separation_query.shape = separation_shape
+
+	# Only detect enemy collision bodies.
+	separation_query.collision_mask = 2
+
+	separation_query.exclude = [get_rid()]
+
+	separation_timer = randf_range(0.0, 0.15)
+
 	add_to_group("enemies")
 
 	configure_weapon()
+	configure_flanking()
 
 	# Difficulty scaling
 	health *= 1.0 + 0.08 * (spawn_wave - 1)
@@ -202,10 +230,12 @@ func _physics_process(delta: float) -> void:
 		# or if a wall blocks the shot
 		if distance > preferred_distance + 35 or not clear_shot:
 
+			var approach_target = get_approach_target(delta)
+
 			var movement_direction = path_follower.direction_to(
 				arena,
 				global_position,
-				player.global_position,
+				approach_target,
 				delta
 			)
 
@@ -232,6 +262,8 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector2.ZERO
 
 			path_follower.reset()
+
+	update_separation(delta)
 
 	move_and_slide()
 
@@ -412,3 +444,166 @@ func _draw() -> void:
 				Color(1.0, 0.1, 0.1, 0.65),
 				2.0
 			)
+
+func configure_flanking() -> void:
+
+	var angle_degrees: float = 0.0
+
+	match weapon_type:
+
+		Weapon.PISTOL:
+			angle_degrees = randf_range(10, 30)
+
+		Weapon.SHOTGUN:
+			angle_degrees = randf_range(10, 25)
+
+		Weapon.SNIPER:
+			angle_degrees = randf_range(20, 50)
+
+		Weapon.ASSAULT_RIFLE:
+			angle_degrees = randf_range(25, 55)
+
+		Weapon.SMG:
+			angle_degrees = randf_range(45, 80)
+
+	# Randomly favor approaching from the left or right.
+	if randf() < 0.5:
+
+		angle_degrees *= -1.0
+
+	flank_angle = deg_to_rad(angle_degrees)
+	
+func get_approach_target(delta: float) -> Vector2:
+
+	flank_timer -= delta
+
+	# Try the other side when blocked.
+	if path_follower.stuck:
+
+		flank_angle *= -1.0
+		flank_timer = 0.0
+
+		path_follower.stuck = false
+
+	if flank_timer > 0.0:
+
+		return flank_target
+
+	flank_timer = randf_range(0.35, 0.6)
+
+	# Direction from the player toward this enemy.
+	var away = (
+		global_position - player.global_position
+	).normalized()
+
+	if away.length_squared() < 0.01:
+
+		away = Vector2.RIGHT
+
+	var angles: Array[float] = [
+		flank_angle,
+		flank_angle * 0.5,
+		-flank_angle,
+		0.0
+	]
+
+	for angle in angles:
+
+		var candidate = (
+			player.global_position
+			+ away.rotated(angle) * preferred_distance
+		)
+
+		if not arena.is_valid_spawn(candidate):
+			continue
+
+		if not arena.has_clear_shot(
+			candidate,
+			player.global_position
+		):
+			continue
+
+		flank_target = candidate
+
+		return flank_target
+
+	# Fall back to normal pursuit.
+	flank_target = player.global_position
+
+	return flank_target
+
+func update_separation(delta: float) -> void:
+
+	separation_timer -= delta
+
+	# Do not interfere with stationary attacks.
+	if velocity.length_squared() < 0.1:
+		return
+
+	if separation_timer <= 0.0:
+
+		separation_timer = randf_range(0.15, 0.23)
+
+		separation_force = Vector2.ZERO
+
+		separation_query.transform = Transform2D(
+			0.0,
+			global_position
+		)
+
+		var nearby = (
+			get_world_2d()
+			.direct_space_state
+			.intersect_shape(separation_query, 10)
+		)
+
+		for result in nearby:
+
+			var neighbor = result["collider"] as Node2D
+
+			if not is_instance_valid(neighbor):
+				continue
+
+			if not neighbor.is_in_group("enemies"):
+				continue
+
+			var away = (
+				global_position
+				- neighbor.global_position
+			)
+
+			var distance = away.length()
+
+			if distance <= 0.1:
+				continue
+
+			if distance >= SEPARATION_RADIUS:
+				continue
+
+			var strength = (
+				1.0 - distance / SEPARATION_RADIUS
+			)
+
+			separation_force += (
+				away.normalized() * strength
+			)
+
+		separation_force = separation_force.limit_length()
+
+	if separation_force.length_squared() < 0.01:
+		return
+
+	var current_speed = velocity.length()
+
+	var adjusted_direction = (
+		velocity.normalized()
+		+ separation_force * SEPARATION_STRENGTH
+	).normalized()
+
+	# Don't steer enemies toward walls.
+	if arena.can_move_directly(
+		global_position,
+		global_position + adjusted_direction * 24.0
+	):
+
+		velocity = adjusted_direction * current_speed

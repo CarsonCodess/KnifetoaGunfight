@@ -37,7 +37,7 @@ var pending_upgrades: int = 0
 
 # Shield
 @export var shield_unlocked: bool = false
-@export var shield_duration: float = 1.0
+@export var shield_duration: float = 2.0
 @export var shield_cooldown: float = 8.0
 
 # Cooldown timers
