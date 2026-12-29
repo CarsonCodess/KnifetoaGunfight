@@ -178,6 +178,9 @@ func set_resolution(index: int) -> void:
 
 func apply_display_settings() -> void:
 
+	if OS.has_feature("web"):
+		return
+
 	if fullscreen:
 
 		get_window().mode = Window.MODE_FULLSCREEN

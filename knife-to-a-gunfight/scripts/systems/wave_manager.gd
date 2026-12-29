@@ -125,8 +125,8 @@ func start_wave() -> void:
 	var enemy_count = ceili(
 		5.0
 		+ 1.5 * wave
-		+ 0.2 * pow(wave, 2)
-		+ 2.0 * sin(wave)
+		+ 0.4 * pow(wave, 2)
+		+ 4.0 * sin(wave)
 	)
 
 	match wave:

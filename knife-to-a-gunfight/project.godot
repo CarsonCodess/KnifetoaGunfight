@@ -13,7 +13,7 @@ config_version=5
 config/name="Knife to a Gunfight"
 run/main_scene="uid://hqveaov0mdvb"
 config/features=PackedStringArray("4.8", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="uid://bavpxwgwwakk2"
 
 [autoload]
 
@@ -26,7 +26,6 @@ AudioManager="*uid://bvaojnt7q402h"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
 
 [gui]
 
