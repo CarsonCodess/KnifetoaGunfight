@@ -216,7 +216,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(wave_manager):
 
 		wave_label.text = (
-			"WAVE %d | Next wave: %ds" % [
+			"WAVE %d | Next wave: %ds\nPress F to skip wave." % [
 				wave_manager.wave,
 				ceili(wave_manager.time_until_wave)
 			]

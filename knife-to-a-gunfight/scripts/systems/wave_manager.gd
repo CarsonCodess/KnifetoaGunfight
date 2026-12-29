@@ -76,6 +76,9 @@ func _physics_process(delta: float) -> void:
 
 	elapsed_time += delta
 	
+	if Input.is_action_just_pressed("skip_wave"):
+		skip_wave()
+	
 	update_health_spawn(delta)
 	
 	update_boss_spawn(delta)
@@ -337,3 +340,31 @@ func update_health_spawn(delta: float) -> void:
 	get_parent().add_child(pickup)
 
 	health_spawn_timer = health_spawn_interval
+
+func can_skip_wave() -> bool:
+
+	if GameState.tutorial_mode:
+		return false
+
+	if get_tree().paused:
+		return false
+
+	if not is_instance_valid(player):
+		return false
+
+	if player.is_queued_for_deletion():
+		return false
+
+	return (
+		wave > 0
+		and pending_enemies == 0
+		and time_until_wave > 0.0
+	)
+
+
+func skip_wave() -> void:
+
+	if not can_skip_wave():
+		return
+
+	time_until_wave = 0.0
