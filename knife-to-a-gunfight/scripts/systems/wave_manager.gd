@@ -14,7 +14,7 @@ const BOSS_SCENE = preload(
 @export var min_spawn_distance: float = 400.0
 @export var max_spawn_distance: float = 680.0
 
-@export var max_active_enemies: int = 180
+@export var max_active_enemies: int = 500
 
 @export var levels_per_boss: int = 5
 
