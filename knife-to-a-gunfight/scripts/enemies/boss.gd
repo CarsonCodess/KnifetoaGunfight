@@ -67,6 +67,11 @@ func _ready() -> void:
 
 	print("Boss ", boss_number, " spawned!")
 
+	VoiceManager.play_sequence(
+		"boss_incoming",
+		"boss_entrance",
+		80
+	)
 
 func _physics_process(delta: float) -> void:
 
@@ -356,9 +361,12 @@ func take_damage(amount: float) -> void:
 	# Enrage sound plays once at half health
 	if is_enraged() and not was_enraged and health > 0.0:
 
-		AudioManager.play_sfx(
-			"boss_enrage",
-			-5.0
+		AudioManager.play_sfx("boss_enrage", -5.0)
+
+		VoiceManager.play_line(
+			"boss_enraged",
+			true,
+			80
 		)
 
 	AudioManager.play_sfx(
@@ -399,6 +407,12 @@ func die() -> void:
 	AudioManager.play_sfx(
 		"boss_death",
 		-5.0
+	)
+	
+	VoiceManager.play_sequence(
+		"boss_defeated",
+		"boss_reward",
+		80
 	)
 
 	if is_instance_valid(combat_fx):

@@ -139,6 +139,8 @@ func show_settings(back_callback: Callable) -> void:
 	add_volume_slider("Music")
 
 	add_volume_slider("SFX")
+	
+	add_volume_slider("Voice")
 
 	var fullscreen_button = CheckButton.new()
 

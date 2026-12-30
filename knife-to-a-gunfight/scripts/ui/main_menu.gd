@@ -52,6 +52,22 @@ func _ready():
 	AudioManager.play_music(
 		"res://assets/audio/arcade_menu.wav"
 	)
+	
+	if GameState.best_time > 0.0:
+
+		VoiceManager.play_sequence(
+			"title",
+			"welcome",
+			30
+		)
+
+	else:
+
+		VoiceManager.play_line(
+			"title",
+			true,
+			30
+		)
 
 
 func show_main_menu() -> void:

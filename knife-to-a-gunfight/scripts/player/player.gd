@@ -19,6 +19,12 @@ var second_chance_used: bool = false
 
 signal second_chance_triggered
 
+# Death animation
+var death_started: bool = false
+var death_progress: float = 0.0
+
+const DEATH_ANIMATION_DURATION: float = 1.4
+
 # Movement
 @export var move_speed: float = 300.0
 
@@ -283,6 +289,9 @@ func deal_attack_damage(damage: float) -> void:
 
 func take_damage(amount: float) -> void:
 
+	if death_started:
+		return
+
 	if is_queued_for_deletion():
 		return
 
@@ -301,7 +310,21 @@ func take_damage(amount: float) -> void:
 		return
 
 	# Normal damage
+	var previous_health: float = health
+
 	health = maxf(0.0, health - amount)
+
+	if not GameState.tutorial_mode:
+
+		if previous_health > max_health * 0.25:
+
+			if health <= max_health * 0.25 and health > 0.0:
+
+				VoiceManager.play_line(
+					"low_health",
+					true,
+					60
+				)
 	
 	if GameState.tutorial_mode:
 
@@ -335,6 +358,12 @@ func take_damage(amount: float) -> void:
 
 			second_chance_used = true
 
+			VoiceManager.play_line(
+				"second_chance",
+				true,
+				90
+			)
+
 			health = max_health * 0.5
 
 			second_chance_triggered.emit()
@@ -359,16 +388,182 @@ func take_damage(amount: float) -> void:
 
 func die() -> void:
 
+	if death_started:
+		return
+
+	death_started = true
+
+	velocity = Vector2.ZERO
+
+	set_physics_process(false)
+
+	get_tree().paused = true
+
+	# Hide the normal player appearance
+	$NeonBody.hide()
+
+	var sprite = get_node_or_null("Sprite2D")
+
+	if sprite:
+		sprite.hide()
+
+	# Play a randomized death voice line
+	var voice_duration = VoiceManager.play_death()
+
+	# Animate while the game is paused
+	var death_tween = create_tween()
+
+	death_tween.set_pause_mode(
+		Tween.TWEEN_PAUSE_PROCESS
+	)
+
+	death_tween.set_ignore_time_scale(true)
+
+	death_tween.tween_method(
+		update_death_animation,
+		0.0,
+		1.0,
+		DEATH_ANIMATION_DURATION
+	)
+
+	# Wait for both the animation and dialogue
+	var wait_duration = maxf(
+		DEATH_ANIMATION_DURATION,
+		voice_duration + 0.2
+	)
+
+	await get_tree().create_timer(
+		wait_duration,
+		true,
+		false,
+		true
+	).timeout
+
 	print("Player died!")
 
 	queue_free()
 
 	died.emit(level)
 
+func update_death_animation(progress: float) -> void:
+
+	death_progress = progress
+
+	queue_redraw()
+	
+func draw_death_animation() -> void:
+
+	var t = death_progress
+
+	var alpha = 1.0 - t
+
+	var cyan = Color("#00E5FF")
+
+	# Initial white flash
+	if t < 0.15:
+
+		var flash_alpha = 1.0 - t / 0.15
+
+		draw_circle(
+			Vector2.ZERO,
+			24.0 + t * 100.0,
+			Color(1, 1, 1, flash_alpha)
+		)
+
+	# Expanding outer shockwave
+	draw_arc(
+		Vector2.ZERO,
+		20.0 + t * 180.0,
+		0.0,
+		TAU,
+		96,
+		Color(0.0, 0.9, 1.0, alpha * 0.7),
+		3.0 * alpha + 0.5,
+		true
+	)
+
+	# Secondary shockwave
+	draw_arc(
+		Vector2.ZERO,
+		12.0 + t * 100.0,
+		0.0,
+		TAU,
+		64,
+		Color(1.0, 1.0, 1.0, alpha * 0.5),
+		1.5,
+		true
+	)
+
+	# Neon fragments
+	for i in range(36):
+
+		var angle = TAU * i / 36.0
+
+		var direction = Vector2.RIGHT.rotated(angle)
+
+		var speed = 80.0 + float(i % 5) * 30.0
+
+		var particle_position = (
+			direction * speed * t
+		)
+
+		var particle_size = maxf(
+			0.5,
+			4.0 * alpha
+		)
+
+		var color = cyan
+
+		if i % 3 == 0:
+			color = Color.WHITE
+
+		color.a = alpha
+
+		# Particle glow
+		draw_circle(
+			particle_position,
+			particle_size * 2.5,
+			Color(
+				color.r,
+				color.g,
+				color.b,
+				alpha * 0.08
+			)
+		)
+
+		# Particle core
+		draw_circle(
+			particle_position,
+			particle_size,
+			color
+		)
+
+		# Particle trail
+		draw_line(
+			particle_position,
+			particle_position - direction * 15.0 * alpha,
+			color,
+			2.0,
+			true
+		)
+
+	# Collapsing player core
+	draw_circle(
+		Vector2.ZERO,
+		12.0 * alpha,
+		Color(0.0, 0.9, 1.0, alpha)
+	)
 
 func _draw() -> void:
 
 	var cyan = Color("#00E5FF")
+
+	if death_started:
+
+		draw_death_animation()
+
+		return
+
 
 	# Neon stabbing effect
 	if attack_flash > 0.0:
@@ -493,6 +688,15 @@ func add_xp(amount: int) -> void:
 		print("Reached level ", level)
 
 	if levels_gained > 0:
+
+		if not GameState.tutorial_mode:
+
+			VoiceManager.play_line(
+				"level_up",
+				true,
+				30
+			)
+
 		request_upgrades(levels_gained)
 
 
@@ -524,6 +728,14 @@ func apply_upgrade(
 				return false
 
 			dash_unlocked = true
+			
+			if not GameState.tutorial_mode:
+
+				VoiceManager.play_line(
+					"dash_unlocked",
+					true,
+					30
+				)
 
 		"shield":
 
@@ -531,6 +743,14 @@ func apply_upgrade(
 				return false
 
 			shield_unlocked = true
+			
+			if not GameState.tutorial_mode:
+
+				VoiceManager.play_line(
+					"shield_unlocked",
+					true,
+					30
+				)
 
 		"health":
 

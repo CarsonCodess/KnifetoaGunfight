@@ -12,6 +12,21 @@ const DUMMY_SCRIPT = preload(
 	"res://scripts/enemies/training_dummy.gd"
 )
 
+const VOICE_LINES = {
+	Lesson.MOVE: "tutorial_move",
+	Lesson.STAB: "tutorial_stab",
+	Lesson.LUNGE: "tutorial_lunge",
+	Lesson.PISTOL: "tutorial_pistol",
+	Lesson.SHOTGUN: "tutorial_shotgun",
+	Lesson.ASSAULT_RIFLE: "tutorial_ar",
+	Lesson.SNIPER: "tutorial_sniper",
+	Lesson.SMG: "tutorial_smg",
+	Lesson.EXPERIENCE: "tutorial_xp",
+	Lesson.DASH: "tutorial_dash",
+	Lesson.SHIELD: "tutorial_shield",
+	Lesson.FINISH: "tutorial_finish"
+}
+
 enum Lesson {
 	MOVE,
 	STAB,
@@ -101,6 +116,10 @@ func _ready() -> void:
 		return
 
 	player = get_parent().get_node("Player")
+
+	player.upgrade_requested.connect(
+		_on_tutorial_upgrade_requested
+	)
 
 	arena = get_parent().get_node("Arena")
 
@@ -205,6 +224,13 @@ func begin_lesson() -> void:
 	)
 
 	dialogue_label.text = DIALOGUE[step]
+
+	if VOICE_LINES.has(step):
+
+		VoiceManager.play_line(
+			VOICE_LINES[step],
+			true
+		)
 
 	match step:
 
@@ -475,3 +501,31 @@ func on_tutorial_level_up() -> void:
 	if step == Lesson.EXPERIENCE:
 
 		dialogue_panel.hide()
+
+func _on_tutorial_upgrade_requested() -> void:
+
+	if step != Lesson.EXPERIENCE:
+		return
+
+	var duration = VoiceManager.play_line(
+		"tutorial_upgrade",
+		true
+	)
+
+	await get_tree().create_timer(
+		duration + 0.25,
+		true
+	).timeout
+
+	if not is_instance_valid(player):
+		return
+
+	if step != Lesson.EXPERIENCE:
+		return
+
+	if player.pending_upgrades > 0:
+
+		VoiceManager.play_line(
+			"tutorial_rarity",
+			true
+		)

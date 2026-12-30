@@ -22,6 +22,7 @@ config/icon="uid://bavpxwgwwakk2"
 GameState="*uid://8i7674j06vk1"
 ArcadeFx="*uid://dl3fqjg7j7gkt"
 AudioManager="*uid://bvaojnt7q402h"
+VoiceManager="*uid://ykiyt05gkdf8"
 
 [display]
 

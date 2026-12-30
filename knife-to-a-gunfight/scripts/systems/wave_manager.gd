@@ -122,6 +122,14 @@ func _physics_process(delta: float) -> void:
 func start_wave() -> void:
 
 	wave += 1
+	
+	if wave > 1:
+
+		VoiceManager.play_line(
+			"wave_incoming",
+			false,
+			10
+		)
 
 	time_until_wave = wave_interval
 
@@ -366,5 +374,11 @@ func skip_wave() -> void:
 
 	if not can_skip_wave():
 		return
+	
+	VoiceManager.play_line(
+		"wave_skipped",
+		false,
+		10
+	)
 
 	time_until_wave = 0.0

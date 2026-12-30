@@ -12,6 +12,18 @@ var pop_tween: Tween
 
 var upgrade_dimmed: bool = false
 
+const STREAK_VOICE_LINES = {
+	2: "streak_2",
+	3: "streak_3",
+	4: "streak_4",
+	5: "streak_5",
+	10: "streak_10",
+	15: "streak_15",
+	25: "streak_25",
+	50: "streak_50"
+}
+
+var last_voice_streak: int = 0
 
 func _ready() -> void:
 
@@ -88,6 +100,8 @@ func _process(delta: float) -> void:
 
 			streak = 0
 
+			last_voice_streak = 0
+
 			hide()
 
 
@@ -130,6 +144,8 @@ func register_kill() -> void:
 	timer_bar.value = streak_timer
 
 	update_announcement()
+	
+	play_streak_voice()
 
 	update_opacity()
 
@@ -216,3 +232,26 @@ func update_announcement() -> void:
 	)
 
 	fill_style.bg_color = color
+
+func play_streak_voice() -> void:
+
+	if GameState.tutorial_mode:
+		return
+
+	if streak <= last_voice_streak:
+		return
+
+	if not STREAK_VOICE_LINES.has(streak):
+		return
+
+	last_voice_streak = streak
+
+	var line_id: String = STREAK_VOICE_LINES[streak]
+
+	var interrupt: bool = streak >= 5
+
+	VoiceManager.play_line(
+		line_id,
+		interrupt,
+		40
+	)

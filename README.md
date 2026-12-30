@@ -6,7 +6,16 @@
 
 Dodge incoming fire, close the distance, strike at the right moment, and build a character capable of surviving increasingly unreasonable numbers of enemies. It starts as a bad decision and quickly turns into absolute chaos.
 
-**Version:** v1.0.0
+**Latest update:** The Arcade Narrator — 53 original voice lines, a neon death sequence, and independent voice volume controls.
+
+## What's new — The Arcade Narrator
+
+The game now has its own sarcastic, retro-arcade announcer, performed by CarsonCodess and processed using Audacity. The narrator teaches the game, reacts to kill streaks, warns of boss encounters and critical health, announces upgrades and records, and delivers a different response based on the player's final rank.
+
+- **53 recorded voice lines** covering tutorials, menus, gameplay, bosses, kill streaks, ranks, and records.
+- **Five randomized death lines** accompanied by a white flash, expanding neon rings, and disintegrating cyan fragments. The battlefield freezes and the results screen waits for the death animation and dialogue to finish.
+- **Priority-based voice playback** keeps announcements from talking over one another and lets critical events interrupt lower-priority dialogue.
+- **Independent voice volume** joins the existing master, music, and sound-effect settings. Music ducking is designed to make the voice easier to hear during dialogue.
 
 ## Gameplay
 
@@ -29,7 +38,8 @@ The goal is simple: **survive as long as possible, defeat enemies, and beat your
 - **Kill streaks:** Timed combos, milestone announcements, neon colors, and a draining streak indicator.
 - **Arcade presentation:** Neon geometry, CRT-inspired effects, pixel typography, animated menus, boss entrance effects, particles, screen shake, and subtle low-health vignette and heartbeat.
 - **Performance grading:** Ranks from F to S+, high-score animation, personal-best notifications, and a rank requirements panel.
-- **Interactive tutorial:** Learn the controls, enemies, and upgrade system through gameplay.
+- **Fully voiced interactive tutorial:** Learn movement, attacks, enemy behavior, upgrade rarities, dash, and shield through guided gameplay and a sarcastic narrator.
+- **Animated death and results:** A neon disintegration sequence freezes the action while the narrator reacts, followed by your final statistics and rank-specific dialogue.
 - **Local records and settings:** Persistent high scores, survival times, wave and kill records, and adjustable audio and visual options.
 
 ## Controls
@@ -120,7 +130,7 @@ Wave skipping does not directly award points.
 
 The game-over screen displays run statistics, the earned rank, score, rank requirements, and personal-best celebrations when applicable.
 
-Records are saved locally, independently of the game executable. Browser storage and desktop storage are separate. Tutorial runs are excluded from records. Version 1.0.0 does not include a global leaderboard or online accounts.
+Records are saved locally, independently of the game executable. Browser storage and desktop storage are separate. Tutorial runs are excluded from records. The game currently uses local records, not a global leaderboard or online accounts.
 
 ## Design philosophy
 
@@ -128,7 +138,7 @@ The game was built around a deliberately unfair premise: the player is outgunned
 
 Early versions were overwhelming almost immediately. Through hands-on playtesting, the initial enemy count, damage, experience requirements, health recovery, crowd movement, and boss attacks were adjusted to give players room to establish a build before the later waves become chaotic.
 
-The art direction is inspired by old arcade cabinets: minimalist shapes, saturated neon colors, dark arenas, pixel typography, electronic sounds, and a CRT-inspired finish. The soundtrack contrasts a relaxed synth-driven main menu with more energetic combat music.
+The art direction is inspired by old arcade cabinets: minimalist shapes, saturated neon colors, dark arenas, pixel typography, electronic sounds, and a CRT-inspired finish. The soundtrack contrasts a relaxed synth-driven main menu with more energetic combat music. The processed human voice adds the personality of a sarcastic arcade cabinet, from tutorial instructions to the chaos of later waves.
 
 ## How AI was used
 
@@ -139,12 +149,13 @@ AI assistance included:
 - **Game design:** Brainstorming mechanics, progression systems, enemy behaviors, boss patterns, scoring, and difficulty curves.
 - **Programming:** Drafting and refining GDScript for movement, combat, enemies, bosses, navigation, procedural generation, upgrades, records, tutorial, and menus.
 - **Visual design:** Developing the neon arcade palette, procedural graphics, UI designs, animations, particle effects, and CRT-style shaders.
-- **Audio:** Helping implement procedural electronic sound effects and generating original instrumental menu and combat music using AI audio-generation tools.
+- **Audio:** Helping implement electronic sound effects, generating original instrumental menu and combat music with AI audio-generation tools, and advising on voice processing, dialogue integration, announcement priorities, and audio settings.
+- **Narrator writing:** Collaborating on the 53 original dialogue lines and suggesting delivery styles. The actual voice was performed and recorded by CarsonCodess, not generated by an AI voice model. Audacity pitch, filtering, compression, and tremolo effects were used to create the robotic arcade sound.
 - **Promotional artwork:** Generating cover and page artwork based on the game's visual direction and actual gameplay screenshots.
 - **Debugging and balancing:** Investigating errors, iterating on mechanics, and proposing adjustments in response to developer and playtester feedback.
 - **Documentation:** Assisting with README writing and release-page descriptions.
 
-CarsonCodess assembled the project in Godot, integrated and adjusted code, selected the creative direction, tested and balanced the mechanics, and decided which suggestions to keep or reject. AI was not an autonomous game developer or a substitute for hands-on playtesting.
+CarsonCodess assembled the project in Godot, integrated and adjusted code, selected the creative direction, tested and balanced the mechanics, recorded and processed the narrator dialogue, and decided which suggestions to keep or reject. AI was not an autonomous game developer or a substitute for hands-on playtesting.
 
 The game does not require an AI service for gameplay. The AI-assisted work is incorporated into ordinary source code and bundled assets.
 
@@ -175,15 +186,16 @@ Personal records and settings are stored in Godot's user-data directory, using `
 - **Engine:** Godot 4
 - **Language:** GDScript
 - **Rendering:** 2D procedural geometry, particles, and custom shaders
-- **Audio:** Procedural sound effects and imported instrumental audio tracks
+- **Audio:** Electronic sound effects, imported instrumental music, 53 recorded WAV voice lines, and a dedicated GDScript VoiceManager
 - **Persistence:** Local configuration file for personal records and settings
 - **Target platforms:** Windows and HTML5
 
 ## Credits
 
-- **Game concept, design, development, creative direction and playtesting:** CarsonCodess
+- **Game concept, design, development, creative direction, narrator voice performance and playtesting:** CarsonCodess
 - **Playtesters:** AnCatt, MatPat
 - **AI-assisted development and promotional artwork:** ChatGPT
+- **Voice recording and processing:** [Audacity](https://www.audacityteam.org/)
 - **Engine:** [Godot Engine](https://godotengine.org/)
 - **Typography:** [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) and [VT323](https://fonts.google.com/specimen/VT323)
 
@@ -191,7 +203,7 @@ Thank you to everyone who has played, tested, and provided feedback.
 
 ## Development status
 
-Version 1.0.0 includes the core game, expanded progression, the completed tutorial, arcade-style presentation, and local scoring and ranks. Windows and web release builds are intended targets; final export testing and packaging are separate release steps.
+The core game, expanded progression, voiced tutorial, arcade-style presentation, narrator system, and local scoring and ranks are implemented. Windows and browser builds are supported targets; final testing of the latest audio changes and packaging should be completed before publishing an updated release.
 
 A global leaderboard and online player profiles may be considered for future updates.
 

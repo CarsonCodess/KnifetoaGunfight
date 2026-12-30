@@ -611,23 +611,39 @@ func choose_upgrade(upgrade: Dictionary) -> void:
 	if not success:
 		return
 
+	var rarity_text = str(upgrade["text"]).to_upper()
+
+	var rarity = rarity_text.get_slice("\n", 0)
+
+	# Announce rare or better upgrades
+	if not GameState.tutorial_mode:
+
+		if rarity in ["RARE", "EPIC", "LEGENDARY"]:
+
+			VoiceManager.play_line(
+				"rare_upgrade",
+				true,
+				30
+			)
+
 	if player.pending_upgrades > 0:
 
 		show_upgrades()
 
 	else:
-		
-		var rarity_text = str(upgrade["text"]).to_upper()
 
 		if "LEGENDARY" in rarity_text:
+
 			AudioManager.play_sfx("legendary", -5.0)
 
 		elif "RARE" in rarity_text:
+
 			AudioManager.play_sfx("rare", -6.0)
 
 		else:
+
 			AudioManager.play_sfx("click")
-		
+
 		overlay.hide()
 
 		get_tree().paused = false
@@ -714,6 +730,13 @@ func update_boss_hud() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 
+	if not is_game_over:
+
+		if is_instance_valid(player):
+
+			if player.death_started:
+				return
+
 	if is_game_over:
 
 		if not GameState.tutorial_mode:
@@ -724,7 +747,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 					get_viewport().set_input_as_handled()
 
-					GameState.start_run()
+					GameState.restart_run()
 
 		return
 
@@ -840,7 +863,7 @@ func show_game_over(final_level: int) -> void:
 		"GAME OVER // RANK " + result["rank"],
 		summary,
 		[
-			["Try again", GameState.start_run],
+			["Try again", GameState.restart_run],
 			["Main menu", GameState.go_to_main_menu]
 		]
 	)
@@ -850,6 +873,11 @@ func show_game_over(final_level: int) -> void:
 	build_rank_panel()
 	
 	build_personal_best_panel(records)
+	
+	play_results_voice(
+		result["rank"],
+		records
+	)
 	
 func style_progress_bar(bar: ProgressBar, color: Color):
 	var background = StyleBoxFlat.new()
@@ -1542,3 +1570,55 @@ func add_record_label(
 	parent.add_child(label)
 
 	return label
+
+
+func play_results_voice(
+	rank: String,
+	records: Dictionary
+) -> void:
+
+	var rank_lines = {
+		"S+": "rank_s_plus",
+		"S": "rank_s",
+		"A": "rank_a",
+		"B": "rank_b",
+		"C": "rank_c",
+		"D": "rank_d",
+		"F": "rank_f"
+	}
+
+	var rank_line: String = rank_lines.get(
+		rank,
+		"rank_f"
+	)
+
+	# New high score
+	if records["new_score"]:
+
+		VoiceManager.play_sequence(
+			rank_line,
+			"high_score",
+			90
+		)
+
+	# Other personal records
+	elif (
+		records["new_time"]
+		or records["new_wave"]
+		or records["new_kills"]
+	):
+
+		VoiceManager.play_sequence(
+			rank_line,
+			"personal_best",
+			90
+		)
+
+	# Normal game over
+	else:
+
+		VoiceManager.play_line(
+			rank_line,
+			true,
+			80
+		)

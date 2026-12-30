@@ -1,6 +1,6 @@
 extends Node
 
-const GAME_VERSION = "1.0.0"
+const GAME_VERSION = "1.1.0"
 
 const GAME_SCENE = "res://scenes/world/game.tscn"
 const MAIN_MENU = "res://scenes/ui/main_menu.tscn"
@@ -36,7 +36,8 @@ var resolution_index: int = 0
 var volumes = {
 	"Master": 0.8,
 	"Music": 0.6,
-	"SFX": 0.9
+	"SFX": 0.9,
+	"Voice": 0.85
 }
 
 
@@ -51,7 +52,9 @@ func _ready() -> void:
 	apply_display_settings()
 
 
-func start_run() -> void:
+func start_run(restarting: bool = false) -> void:
+
+	VoiceManager.stop()
 
 	AudioManager.play_music(
 	"res://assets/audio/arcade_combat.wav"
@@ -65,9 +68,27 @@ func start_run() -> void:
 	get_tree().paused = false
 
 	get_tree().change_scene_to_file(GAME_SCENE)
+	
+	if restarting:
+
+		VoiceManager.play_line(
+			"restart",
+			true,
+			30
+		)
+
+	else:
+
+		VoiceManager.play_line(
+			"run_start",
+			true,
+			30
+		)
 
 
 func go_to_main_menu() -> void:
+
+	VoiceManager.stop()
 
 	AudioManager.stop_music()
 
@@ -140,7 +161,7 @@ func format_time(seconds: float) -> String:
 
 func create_audio_buses() -> void:
 
-	for bus_name in ["Music", "SFX"]:
+	for bus_name in ["Music", "SFX", "Voice"]:
 
 		if AudioServer.get_bus_index(bus_name) == -1:
 
@@ -153,7 +174,10 @@ func create_audio_buses() -> void:
 				bus_name
 			)
 
-			AudioServer.set_bus_send(index, "Master")
+			AudioServer.set_bus_send(
+				index,
+				"Master"
+			)
 
 
 func set_volume(
@@ -336,6 +360,8 @@ func load_data() -> void:
 
 func start_tutorial() -> void:
 
+	VoiceManager.stop()
+
 	tutorial_mode = true
 
 	kills = 0
@@ -354,7 +380,7 @@ func restart_run() -> void:
 
 	else:
 
-		start_run()
+		start_run(true)
 
 func set_crt_enabled(value: bool):
 	crt_enabled = value
