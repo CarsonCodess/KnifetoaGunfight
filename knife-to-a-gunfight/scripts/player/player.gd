@@ -8,6 +8,17 @@ var xp: int = 0
 var xp_needed: int = 18
 var pending_upgrades: int = 0
 
+# Rare upgrades
+var vampirism_heal: float = 0.0
+var critical_chance: float = 0.0
+var blade_range_multiplier: float = 1.0
+
+# Legendary upgrade
+var second_chance_unlocked: bool = false
+var second_chance_used: bool = false
+
+signal second_chance_triggered
+
 # Movement
 @export var move_speed: float = 300.0
 
@@ -221,7 +232,7 @@ func deal_attack_damage(damage: float) -> void:
 
 	attack_query.transform = global_transform * Transform2D(
 		0.0,
-		Vector2(41, 0)
+		Vector2(16.0 + 25.0 * blade_range_multiplier, 0.0)
 	)
 
 	var results = get_world_2d().direct_space_state.intersect_shape(
@@ -244,7 +255,15 @@ func deal_attack_damage(damage: float) -> void:
 
 			enemies_hit[enemy_id] = true
 
-			enemy.take_damage(damage)
+			var actual_damage: float = damage
+
+			if randf() < critical_chance:
+
+				actual_damage *= 2.0
+
+				print("CRITICAL HIT!")
+
+			enemy.take_damage(actual_damage)
 
 			hit_something = true
 
@@ -311,6 +330,30 @@ func take_damage(amount: float) -> void:
 	print("Player HP: ", health)
 
 	if health <= 0.0:
+
+		if second_chance_unlocked and not second_chance_used:
+
+			second_chance_used = true
+
+			health = max_health * 0.5
+
+			second_chance_triggered.emit()
+
+			if is_instance_valid(combat_fx):
+
+				combat_fx.burst(
+					global_position,
+					Color.GOLD,
+					50,
+					280.0
+				)
+
+				combat_fx.shake(6.0)
+
+			print("SECOND CHANCE ACTIVATED!")
+
+			return
+
 		die()
 
 
@@ -329,6 +372,15 @@ func _draw() -> void:
 
 	# Neon stabbing effect
 	if attack_flash > 0.0:
+
+		draw_set_transform(
+			Vector2(
+				16.0 * (1.0 - blade_range_multiplier),
+				0.0
+			),
+			0.0,
+			Vector2(blade_range_multiplier, 1.0)
+		)
 
 		var alpha = clampf(
 			attack_flash / 0.1,
@@ -366,6 +418,12 @@ func _draw() -> void:
 			Color(0.0, 0.9, 1.0, alpha * 0.6),
 			2.0,
 			true
+		)
+
+		draw_set_transform(
+			Vector2.ZERO,
+			0.0,
+			Vector2.ONE
 		)
 
 	# Animated shield
@@ -491,6 +549,68 @@ func apply_upgrade(
 			stab_damage *= multiplier
 			lunge_damage *= multiplier
 
+		# Rare upgrades
+
+		"vampirism":
+
+			if not can_receive_rare_upgrade(upgrade_id):
+				return false
+
+			vampirism_heal = minf(
+				4.0,
+				vampirism_heal + multiplier
+			)
+
+		"overdrive":
+
+			if not can_receive_rare_upgrade(upgrade_id):
+				return false
+
+			lunge_cooldown = maxf(
+				0.45,
+				lunge_cooldown * multiplier
+			)
+
+			lunge_timer = minf(
+				lunge_timer,
+				lunge_cooldown
+			)
+
+		"critical_strike":
+
+			if not can_receive_rare_upgrade(upgrade_id):
+				return false
+
+			critical_chance = minf(
+				0.50,
+				critical_chance + multiplier
+			)
+
+		"extended_blade":
+
+			if not can_receive_rare_upgrade(upgrade_id):
+				return false
+
+			blade_range_multiplier = minf(
+				1.8,
+				blade_range_multiplier * multiplier
+			)
+
+			attack_shape.size = Vector2(
+				50.0 * blade_range_multiplier,
+				40.0
+			)
+
+		# Legendary upgrade
+
+		"second_chance":
+
+			if second_chance_unlocked:
+				return false
+
+			second_chance_unlocked = true
+			second_chance_used = false
+
 		_:
 			return false
 
@@ -513,3 +633,38 @@ func heal(amount: float) -> float:
 	)
 
 	return health - old_health
+
+func can_receive_rare_upgrade(id: String) -> bool:
+
+	match id:
+
+		"vampirism":
+			return vampirism_heal < 4.0
+
+		"overdrive":
+			return lunge_cooldown > 0.451
+
+		"critical_strike":
+			return critical_chance < 0.499
+
+		"extended_blade":
+			return blade_range_multiplier < 1.799
+
+		"second_chance":
+			return not second_chance_unlocked
+
+	return false
+
+func on_enemy_killed() -> void:
+
+	if GameState.tutorial_mode:
+		return
+
+	if vampirism_heal <= 0.0:
+		return
+
+	var recovered = heal(vampirism_heal)
+
+	if recovered > 0.0:
+
+		print("Vampirism healed: ", recovered)

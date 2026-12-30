@@ -399,6 +399,16 @@ func die() -> void:
 	"kill_streak_display",
 	"register_kill"
 	)
+	
+	var current_player = get_tree().get_first_node_in_group(
+	"player"
+	)
+
+	if is_instance_valid(current_player):
+
+		if current_player.has_method("on_enemy_killed"):
+
+			current_player.call("on_enemy_killed")
 
 	if is_instance_valid(combat_fx):
 

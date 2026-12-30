@@ -99,6 +99,11 @@ func _ready() -> void:
 		player.upgrade_requested.connect(show_upgrades)
 
 		player.died.connect(on_player_died)
+		
+		player.second_chance_triggered.connect(
+		func():
+			announce("SECOND CHANCE ACTIVATED", Color.GOLD)
+		)
 
 
 func build_hud() -> void:
@@ -366,6 +371,37 @@ func show_upgrades() -> void:
 
 	pool.shuffle()
 
+	var selected_ids = pool.slice(0, 3)
+
+	var rare_pool: Array[String] = []
+
+	for id in [
+		"vampirism",
+		"overdrive",
+		"critical_strike",
+		"extended_blade"
+	]:
+
+		if player.can_receive_rare_upgrade(id):
+
+			rare_pool.append(id)
+
+	var special_roll = randf()
+
+	# 1% chance of a legendary upgrade
+	if special_roll < 0.01:
+
+		if player.can_receive_rare_upgrade("second_chance"):
+
+			selected_ids[randi_range(0, 2)] = "second_chance"
+
+	# 20% chance of a special rare upgrade
+	elif special_roll < 0.21:
+
+		if not rare_pool.is_empty():
+
+			selected_ids[randi_range(0, 2)] = rare_pool.pick_random()
+
 	var reveal_tween = create_tween().set_pause_mode(
 		Tween.TWEEN_PAUSE_PROCESS
 	)
@@ -373,7 +409,7 @@ func show_upgrades() -> void:
 	# Create three different cards
 	for i in range(3):
 
-		var upgrade = roll_upgrade(pool[i])
+		var upgrade = roll_upgrade(selected_ids[i])
 
 		var button = Button.new()
 
@@ -434,6 +470,16 @@ func enable_cards() -> void:
 
 
 func roll_upgrade(id: String) -> Dictionary:
+	
+	if id in [
+	"vampirism",
+	"overdrive",
+	"critical_strike",
+	"extended_blade",
+	"second_chance"
+	]:
+
+		return roll_rare_upgrade(id)
 
 	if id == "dash":
 
@@ -1162,3 +1208,68 @@ func color_game_over_rank(rank: String) -> void:
 				)
 
 				break
+
+func roll_rare_upgrade(id: String) -> Dictionary:
+
+	match id:
+
+		"vampirism":
+
+			return {
+				"id": id,
+				"multiplier": 1.0,
+				"color": Color.CORNFLOWER_BLUE,
+				"text": "RARE\n\nVAMPIRISM\n\n+1 HP PER KILL"
+			}
+
+		"overdrive":
+
+			var improvement = roundi(
+				(1.0 - maxf(
+					0.45,
+					player.lunge_cooldown * 0.85
+				) / player.lunge_cooldown) * 100
+			)
+
+			return {
+				"id": id,
+				"multiplier": 0.85,
+				"color": Color.CORNFLOWER_BLUE,
+				"text": "RARE\n\nOVERDRIVE\n\n-%d%% LUNGE\nCOOLDOWN" % improvement
+			}
+
+		"critical_strike":
+
+			return {
+				"id": id,
+				"multiplier": 0.10,
+				"color": Color.CORNFLOWER_BLUE,
+				"text": "RARE\n\nCRITICAL\nSTRIKE\n\n+10% CRIT CHANCE"
+			}
+
+		"extended_blade":
+
+			var improvement = roundi(
+				(minf(
+					1.8,
+					player.blade_range_multiplier * 1.15
+				) / player.blade_range_multiplier - 1.0) * 100
+			)
+
+			return {
+				"id": id,
+				"multiplier": 1.15,
+				"color": Color.CORNFLOWER_BLUE,
+				"text": "RARE\n\nEXTENDED\nBLADE\n\n+%d%% REACH" % improvement
+			}
+
+		"second_chance":
+
+			return {
+				"id": id,
+				"multiplier": 1.0,
+				"color": Color.GOLD,
+				"text": "LEGENDARY\n\nSECOND\nCHANCE\n\nSURVIVE DEATH\nONCE"
+			}
+
+	return {}
