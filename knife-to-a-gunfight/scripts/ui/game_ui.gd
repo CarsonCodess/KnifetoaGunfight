@@ -8,6 +8,10 @@ var kills_label: Label
 
 var low_health_fx
 
+var upgrade_subtitle: Label
+
+var tutorial_upgrade_explained: bool = false
+
 var streak_label
 
 var boss_flash: ColorRect
@@ -317,12 +321,12 @@ func build_upgrade_menu() -> void:
 
 	content.add_child(title)
 
-	var subtitle = Label.new()
+	upgrade_subtitle = Label.new()
 
-	subtitle.text = "Choose your upgrade"
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	upgrade_subtitle.text = "Choose your upgrade"
+	upgrade_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	content.add_child(subtitle)
+	content.add_child(upgrade_subtitle)
 
 	cards = HBoxContainer.new()
 
@@ -350,6 +354,35 @@ func show_upgrades() -> void:
 
 	overlay.show()
 
+	if GameState.tutorial_mode and not tutorial_upgrade_explained:
+
+		tutorial_upgrade_explained = true
+
+		upgrade_subtitle.add_theme_font_size_override(
+			"font_size",
+			16
+		)
+
+		upgrade_subtitle.text = (
+			"Congratulations! You're slightly less doomed.\n"
+			+ "Choose ONE upgrade. Combat is paused.\n\n"
+			+ "COMMON / RARE / EPIC: Increasing stat bonuses\n"
+			+ "Health, damage and speed improve your stats.\n"
+			+ "Dash and shield unlock new abilities.\n\n"
+			+ "SPECIAL RARES: Vampirism, Overdrive, Critical Strike "
+			+ "and Extended Blade.\n"
+			+ "LEGENDARY: Second Chance saves you from "
+			+ "one lethal hit."
+		)
+
+	else:
+
+		upgrade_subtitle.remove_theme_font_size_override(
+			"font_size"
+		)
+
+		upgrade_subtitle.text = "Choose your upgrade"
+
 	# Remove previous cards
 	for child in cards.get_children():
 
@@ -363,11 +396,13 @@ func show_upgrades() -> void:
 		"damage"
 	]
 
-	if not player.dash_unlocked:
-		pool.append("dash")
+	if not GameState.tutorial_mode:
 
-	if not player.shield_unlocked:
-		pool.append("shield")
+		if not player.dash_unlocked:
+			pool.append("dash")
+
+		if not player.shield_unlocked:
+			pool.append("shield")
 
 	pool.shuffle()
 

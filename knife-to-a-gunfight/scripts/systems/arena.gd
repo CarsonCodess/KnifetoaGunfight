@@ -40,7 +40,7 @@ func _ready() -> void:
 	# Random arena dimensions
 	if GameState.tutorial_mode:
 
-		grid_size = Vector2i(24, 18)
+		grid_size = Vector2i(20, 12)
 
 	else:
 

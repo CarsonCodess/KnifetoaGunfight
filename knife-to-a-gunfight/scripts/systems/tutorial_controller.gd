@@ -59,15 +59,17 @@ const DIALOGUE = [
 	+ "Keep moving through the rapid bursts.",
 
 	"You survived. Frankly, I'm surprised.\n"
-	+ "Collect the green experience orb to level up "
-	+ "and select an upgrade.",
+	+ "Enemies drop green experience orbs. Collect them "
+	+ "to fill your XP bar. Go ahead, collect this one.",
 
 	"I've temporarily unlocked your dash.\n"
-	+ "Hold a movement key and press SPACE "
-	+ "to quickly dodge damage.",
+	+ "Hold a movement key and press SPACE to dodge. "
+	+ "You're invulnerable while dashing, but it has a cooldown.",
 
 	"Introducing personal space: industrial edition.\n"
-	+ "Press Q to activate your temporary shield.",
+	+ "Press Q to activate your temporary shield. "
+	+ "It blocks incoming damage for a short time.\n"
+	+ "In real runs, dash and shield must be unlocked through upgrades.",
 
 	"You're technically qualified now."
 ]
@@ -110,6 +112,10 @@ func _ready() -> void:
 	game_ui.wave_label.hide()
 
 	build_dialogue_ui()
+
+	player.upgrade_requested.connect(
+		on_tutorial_level_up
+	)
 
 	begin_lesson()
 
@@ -191,6 +197,8 @@ func build_dialogue_ui() -> void:
 func begin_lesson() -> void:
 
 	player.health = player.max_health
+
+	dialogue_panel.show()
 
 	lesson_label.text = "NARRATOR | LESSON %d / 12" % (
 		step + 1
@@ -337,7 +345,9 @@ func _physics_process(_delta: float) -> void:
 
 			if player.shield_remaining > 0.0:
 
-				advance()
+				if player.shield_remaining <= player.shield_duration - 1.0:
+
+					advance()
 
 
 func advance() -> void:
@@ -433,12 +443,35 @@ func finish_tutorial() -> void:
 
 	game_ui.run_menu.show_menu(
 		"TRAINING COMPLETE",
-		"New waves arrive every 30 seconds.\n"
-		+ "Every five XP-earned upgrades summons a boss.\n"
-		+ "Defeating a boss rewards a free upgrade.\n\n"
+
+		"You are now officially underqualified.\n\n"
+
+		+ "WAVES\n"
+		+ "New enemies arrive every 30 seconds.\n"
+		+ "Press F to skip the countdown when you're ready.\n\n"
+
+		+ "BOSSES\n"
+		+ "Every five XP-earned levels summons a boss.\n"
+		+ "Defeat it to earn a free upgrade.\n\n"
+
+		+ "SURVIVAL\n"
+		+ "Collect health pickups to recover health.\n"
+		+ "Chain kills within 3 seconds to build combos.\n\n"
+
+		+ "SCORE\n"
+		+ "Earn points from kills, bosses and survival time.\n"
+		+ "Reach 150,000 points to achieve S+ rank.\n\n"
+
 		+ "Try to survive. Preferably longer than I expect.",
+
 		[
 			["Start real run", GameState.start_run],
 			["Main menu", GameState.go_to_main_menu]
 		]
 	)
+
+func on_tutorial_level_up() -> void:
+
+	if step == Lesson.EXPERIENCE:
+
+		dialogue_panel.hide()
