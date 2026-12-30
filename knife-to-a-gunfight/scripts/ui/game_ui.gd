@@ -676,6 +676,7 @@ func show_pause_menu() -> void:
 			["Main menu", GameState.go_to_main_menu]
 		]
 	)
+	
 
 
 func resume_game() -> void:
@@ -724,8 +725,19 @@ func show_game_over(final_level: int) -> void:
 		survival_time
 	)
 
+	# Calculate final score
+	var score: int = (
+		GameState.kills * 100
+		+ GameState.boss_kills * 1500
+		+ floori(survival_time) * 5
+	)
+
+	# Calculate performance grade
+	var result = get_run_rank(score)
+
 	var summary = (
-		"Maybe bring a gun next time.\n\n"
+		result["title"] + "\n\n"
+		+ "FINAL SCORE: %d\n\n" % score
 		+ "Survival time: %s\n" % GameState.format_time(
 			survival_time
 		)
@@ -736,13 +748,17 @@ func show_game_over(final_level: int) -> void:
 	)
 
 	run_menu.show_menu(
-		"GAME OVER",
+		"GAME OVER // RANK " + result["rank"],
 		summary,
 		[
 			["Try again", GameState.start_run],
 			["Main menu", GameState.go_to_main_menu]
 		]
 	)
+	
+	color_game_over_rank(result["rank"])
+	
+	build_rank_panel()
 	
 func style_progress_bar(bar: ProgressBar, color: Color):
 	var background = StyleBoxFlat.new()
@@ -943,3 +959,206 @@ func boss_entrance() -> void:
 		func():
 			boss_flash.hide()
 	)
+
+func get_run_rank(score: int) -> Dictionary:
+
+	if score >= 150000:
+
+		return {
+			"rank": "S+",
+			"title": "THE GUN WAS UNNECESSARY"
+		}
+
+	elif score >= 75000:
+
+		return {
+			"rank": "S",
+			"title": "ABSOLUTE MENACE"
+		}
+
+	elif score >= 35000:
+
+		return {
+			"rank": "A",
+			"title": "CERTIFIED MENACE"
+		}
+
+	elif score >= 15000:
+
+		return {
+			"rank": "B",
+			"title": "PROFESSIONAL STABBER"
+		}
+
+	elif score >= 6000:
+
+		return {
+			"rank": "C",
+			"title": "SURVIVOR"
+		}
+
+	elif score >= 1500:
+
+		return {
+			"rank": "D",
+			"title": "QUESTIONABLE STRATEGY"
+		}
+
+	return {
+		"rank": "F",
+		"title": "SHOULD'VE BROUGHT A GUN"
+	}
+
+func build_rank_panel() -> void:
+
+	var panel = PanelContainer.new()
+
+	panel.theme = ARCADE.make_theme()
+
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	add_child(panel)
+
+	panel.z_index = 5
+
+	panel.set_anchors_preset(
+		Control.PRESET_CENTER_RIGHT
+	)
+
+	panel.offset_left = -315
+	panel.offset_right = -75
+	panel.offset_top = -155
+	panel.offset_bottom = 155
+
+	# Panel styling
+	var style = StyleBoxFlat.new()
+
+	style.bg_color = Color("#10121F")
+
+	style.border_color = Color("#33384D")
+
+	style.set_border_width_all(1)
+
+	style.set_corner_radius_all(6)
+
+	style.content_margin_left = 15
+	style.content_margin_right = 15
+	style.content_margin_top = 15
+	style.content_margin_bottom = 15
+
+	panel.add_theme_stylebox_override(
+		"panel",
+		style
+	)
+
+	var content = VBoxContainer.new()
+
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	content.add_theme_constant_override(
+		"separation",
+		12
+	)
+
+	panel.add_child(content)
+
+	# Heading
+	var heading = Label.new()
+
+	heading.text = "RANK REQUIREMENTS"
+
+	heading.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+
+	ARCADE.style_heading(heading, 14)
+
+	content.add_child(heading)
+
+	content.add_child(HSeparator.new())
+
+	# Rank information
+	var ranks = [
+		["S+", "150,000+", Color("#B026FF")],
+		["S", "75,000+", Color("#FFD700")],
+		["A", "35,000+", Color("#00E5FF")],
+		["B", "15,000+", Color("#60A5FA")],
+		["C", "6,000+", Color("#4ADE80")],
+		["D", "1,500+", Color("#FF9F43")],
+		["F", "BELOW 1,500", Color("#FF416C")]
+	]
+
+	for rank in ranks:
+
+		var row = HBoxContainer.new()
+
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		content.add_child(row)
+
+		var rank_name = Label.new()
+
+		rank_name.text = rank[0]
+
+		rank_name.add_theme_font_size_override(
+			"font_size",
+			18
+		)
+
+		rank_name.add_theme_color_override(
+			"font_color",
+			rank[2]
+		)
+
+		row.add_child(rank_name)
+
+		var points = Label.new()
+
+		points.text = rank[1]
+
+		points.size_flags_horizontal = (
+			Control.SIZE_EXPAND_FILL
+		)
+
+		points.horizontal_alignment = (
+			HORIZONTAL_ALIGNMENT_RIGHT
+		)
+
+		points.add_theme_font_size_override(
+			"font_size",
+			14
+		)
+
+		row.add_child(points)
+
+func color_game_over_rank(rank: String) -> void:
+
+	var rank_colors = {
+		"S+": Color("#B026FF"),
+		"S": Color("#FFD700"),
+		"A": Color("#00E5FF"),
+		"B": Color("#60A5FA"),
+		"C": Color("#4ADE80"),
+		"D": Color("#FF9F43"),
+		"F": Color("#FF416C")
+	}
+
+	var heading_text = "GAME OVER // RANK " + rank
+
+	for node in run_menu.find_children(
+		"*",
+		"Label",
+		true,
+		false
+	):
+
+		if node is Label:
+
+			if node.text == heading_text:
+
+				node.add_theme_color_override(
+					"font_color",
+					rank_colors.get(rank, Color.WHITE)
+				)
+
+				break
