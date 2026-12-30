@@ -715,6 +715,17 @@ func update_boss_hud() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 
 	if is_game_over:
+
+		if not GameState.tutorial_mode:
+
+			if event.is_action_pressed("restart_run"):
+
+				if not event.is_echo() and run_menu.visible:
+
+					get_viewport().set_input_as_handled()
+
+					GameState.start_run()
+
 		return
 
 	# Do not interrupt upgrade selection
@@ -800,18 +811,14 @@ func show_game_over(final_level: int) -> void:
 
 		survival_time = wave_manager.elapsed_time
 
-	GameState.record_run(
+	var records = GameState.record_run(
 		final_wave,
 		final_level,
 		survival_time
 	)
 
 	# Calculate final score
-	var score: int = (
-		GameState.kills * 100
-		+ GameState.boss_kills * 1500
-		+ floori(survival_time) * 5
-	)
+	var score: int = records["score"]
 
 	# Calculate performance grade
 	var result = get_run_rank(score)
@@ -825,7 +832,8 @@ func show_game_over(final_level: int) -> void:
 		+ "Wave reached: %d\n" % final_wave
 		+ "Level reached: %d\n" % final_level
 		+ "Enemies killed: %d\n" % GameState.kills
-		+ "Bosses defeated: %d" % GameState.boss_kills
+		+ "Bosses defeated: %d\n\n" % GameState.boss_kills
+		+ "[R] QUICK RESTART"
 	)
 
 	run_menu.show_menu(
@@ -840,6 +848,8 @@ func show_game_over(final_level: int) -> void:
 	color_game_over_rank(result["rank"])
 	
 	build_rank_panel()
+	
+	build_personal_best_panel(records)
 	
 func style_progress_bar(bar: ProgressBar, color: Color):
 	var background = StyleBoxFlat.new()
@@ -1308,3 +1318,227 @@ func roll_rare_upgrade(id: String) -> Dictionary:
 			}
 
 	return {}
+
+func build_personal_best_panel(records: Dictionary) -> void:
+
+	# Only display when a record is broken
+	if not (
+		records["new_score"]
+		or records["new_time"]
+		or records["new_wave"]
+		or records["new_kills"]
+	):
+		return
+
+	var panel = PanelContainer.new()
+
+	panel.theme = ARCADE.make_theme()
+
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	add_child(panel)
+
+	panel.z_index = 5
+
+	panel.set_anchors_preset(
+		Control.PRESET_CENTER_LEFT
+	)
+
+	panel.offset_left = 75
+	panel.offset_right = 315
+	panel.offset_top = -155
+	panel.offset_bottom = 155
+
+	# Gold panel styling
+	var style = StyleBoxFlat.new()
+
+	style.bg_color = Color("#15130D")
+
+	style.border_color = Color.GOLD
+
+	style.set_border_width_all(2)
+
+	style.set_corner_radius_all(6)
+
+	style.content_margin_left = 15
+	style.content_margin_right = 15
+	style.content_margin_top = 15
+	style.content_margin_bottom = 15
+
+	panel.add_theme_stylebox_override(
+		"panel",
+		style
+	)
+
+	var content = VBoxContainer.new()
+
+	content.add_theme_constant_override(
+		"separation",
+		12
+	)
+
+	panel.add_child(content)
+
+	# Heading
+	var heading_text = "NEW RECORD!"
+
+	if records["new_score"]:
+
+		heading_text = "NEW HIGH SCORE!"
+
+	var heading = add_record_label(
+		content,
+		heading_text,
+		Color.GOLD,
+		18
+	)
+
+	content.add_child(HSeparator.new())
+
+	# High score animation
+	if records["new_score"]:
+
+		var score_label = add_record_label(
+			content,
+			"0",
+			Color.GOLD,
+			28
+		)
+
+		add_record_label(
+			content,
+			"PREVIOUS: %d" % records["previous_score"],
+			Color.LIGHT_GRAY,
+			14
+		)
+
+		add_record_label(
+			content,
+			"+%d POINTS" % (
+				records["score"] - records["previous_score"]
+			),
+			Color("#4ADE80"),
+			16
+		)
+
+		var score_tween = create_tween()
+
+		score_tween.set_pause_mode(
+			Tween.TWEEN_PAUSE_PROCESS
+		)
+
+		score_tween.tween_method(
+			func(value):
+				score_label.text = "%d" % roundi(value),
+			0.0,
+			float(records["score"]),
+			1.2
+		).set_trans(
+			Tween.TRANS_CUBIC
+		).set_ease(
+			Tween.EASE_OUT
+		)
+
+		content.add_child(HSeparator.new())
+
+	# Other personal records
+	if records["new_time"]:
+
+		add_record_label(
+			content,
+			"NEW SURVIVAL RECORD",
+			Color("#4ADE80"),
+			14
+		)
+
+	if records["new_wave"]:
+
+		add_record_label(
+			content,
+			"NEW WAVE RECORD",
+			Color("#4ADE80"),
+			14
+		)
+
+	if records["new_kills"]:
+
+		add_record_label(
+			content,
+			"NEW KILL RECORD",
+			Color("#4ADE80"),
+			14
+		)
+
+	# Panel entrance animation
+	panel.modulate.a = 0.0
+
+	var entrance_tween = create_tween()
+
+	entrance_tween.set_pause_mode(
+		Tween.TWEEN_PAUSE_PROCESS
+	)
+
+	entrance_tween.tween_property(
+		panel,
+		"modulate:a",
+		1.0,
+		0.4
+	)
+
+	# Celebration sound
+	entrance_tween.tween_callback(
+		func():
+			AudioManager.play_sfx("legendary", -5.0)
+	)
+
+	# Gold heading pulse
+	var pulse = create_tween()
+
+	pulse.set_pause_mode(
+		Tween.TWEEN_PAUSE_PROCESS
+	)
+
+	pulse.set_loops(3)
+
+	pulse.tween_property(
+		heading,
+		"modulate:a",
+		0.55,
+		0.4
+	)
+
+	pulse.tween_property(
+		heading,
+		"modulate:a",
+		1.0,
+		0.4
+	)
+	
+func add_record_label(
+	parent: VBoxContainer,
+	message: String,
+	color: Color,
+	font_size: int
+) -> Label:
+
+	var label = Label.new()
+
+	label.text = message
+
+	label.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+
+	label.add_theme_font_size_override(
+		"font_size",
+		font_size
+	)
+
+	label.add_theme_color_override(
+		"font_color",
+		color
+	)
+
+	parent.add_child(label)
+
+	return label

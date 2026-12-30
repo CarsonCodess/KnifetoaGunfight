@@ -25,6 +25,7 @@ var best_wave: int = 0
 var best_level: int = 1
 var best_kills: int = 0
 var best_time: float = 0.0
+var best_score: int = 0
 
 # Settings
 var fullscreen: bool = false
@@ -79,7 +80,38 @@ func record_run(
 	wave: int,
 	level: int,
 	survival_time: float
-) -> void:
+) -> Dictionary:
+
+	var score: int = (
+		kills * 100
+		+ boss_kills * 1500
+		+ floori(survival_time) * 5
+	)
+
+	# Compare records BEFORE updating them
+	var results = {
+		"score": score,
+
+		"previous_score": best_score,
+		"previous_time": best_time,
+		"previous_wave": best_wave,
+		"previous_kills": best_kills,
+
+		"new_score": not tutorial_mode and score > best_score,
+
+		"new_time": not tutorial_mode and floori(survival_time) > floori(best_time),
+
+		"new_wave": not tutorial_mode and wave > best_wave,
+
+		"new_kills": not tutorial_mode and kills > best_kills
+	}
+
+	# Tutorial runs cannot set records
+	if tutorial_mode:
+
+		return results
+
+	best_score = maxi(best_score, score)
 
 	best_wave = maxi(best_wave, wave)
 
@@ -90,6 +122,8 @@ func record_run(
 	best_time = maxf(best_time, survival_time)
 
 	save_data()
+
+	return results
 
 
 func format_time(seconds: float) -> String:
@@ -205,6 +239,10 @@ func save_data() -> void:
 	config.set_value(
 		"video", "resolution", resolution_index
 	)
+	
+	config.set_value(
+		"records", "score", best_score
+	)
 
 	for bus_name in volumes:
 
@@ -250,6 +288,10 @@ func load_data() -> void:
 
 	fullscreen = config.get_value(
 		"video", "fullscreen", false
+	)
+	
+	best_score = int(
+		config.get_value("records", "score", 0)
 	)
 
 	resolution_index = clampi(

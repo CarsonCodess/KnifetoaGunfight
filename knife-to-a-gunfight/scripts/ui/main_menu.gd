@@ -60,7 +60,8 @@ func show_main_menu() -> void:
 		+ "Best survival: %s\n" % GameState.format_time(
 			GameState.best_time
 		)
-		+ "Most kills: %d" % GameState.best_kills
+		+ "Most kills: %d\n" % GameState.best_kills
+		+ "High score: %d" % GameState.best_score
 	)
 
 	menu.show_menu(
