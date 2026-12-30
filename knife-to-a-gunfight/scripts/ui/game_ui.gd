@@ -6,6 +6,8 @@ var dash_label: Label
 var shield_label: Label
 var kills_label: Label
 
+var low_health_fx
+
 var streak_label
 
 var boss_flash: ColorRect
@@ -55,6 +57,16 @@ func _ready() -> void:
 
 	wave_manager = get_parent().get_node_or_null(
 		"WaveManager"
+	)
+
+	low_health_fx = preload(
+		"res://scripts/ui/low_health_fx.gd"
+	).new()
+
+	add_child(low_health_fx)
+
+	low_health_fx.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
 	)
 
 	build_boss_warning()
@@ -178,6 +190,24 @@ func build_hud() -> void:
 
 
 func _process(_delta: float) -> void:
+
+	if is_instance_valid(player) and not player.is_queued_for_deletion():
+
+		low_health_fx.update_effect(
+			_delta,
+			player.health / maxf(player.max_health, 1.0),
+			not get_tree().paused
+			and not GameState.tutorial_mode
+			and player.health > 0.0
+		)
+
+	else:
+
+		low_health_fx.update_effect(
+			_delta,
+			1.0,
+			false
+		)
 
 	kills_label.text = "KILLS %04d" % GameState.kills
 
