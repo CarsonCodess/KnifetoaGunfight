@@ -46,6 +46,8 @@ func _ready():
 	)
 
 	show_main_menu()
+	
+	build_menu_footer()
 
 	AudioManager.play_music(
 		"res://assets/audio/arcade_menu.wav"
@@ -310,3 +312,73 @@ func close_credits() -> void:
 func quit_game() -> void:
 
 	get_tree().quit()
+
+func build_menu_footer() -> void:
+
+	# Version number
+	var version_label = Label.new()
+
+	version_label.theme = ARCADE.make_theme()
+
+	add_child(version_label)
+
+	version_label.set_anchors_preset(
+		Control.PRESET_BOTTOM_LEFT
+	)
+
+	version_label.offset_left = 20
+	version_label.offset_right = 250
+	version_label.offset_top = -40
+	version_label.offset_bottom = -15
+
+	version_label.text = "v" + GameState.GAME_VERSION
+
+	version_label.add_theme_font_size_override(
+		"font_size",
+		18
+	)
+
+	version_label.add_theme_color_override(
+		"font_color",
+		Color("#76849D")
+	)
+
+	version_label.mouse_filter = (
+		Control.MOUSE_FILTER_IGNORE
+	)
+
+	# Developer name
+	var developer_label = Label.new()
+
+	developer_label.theme = ARCADE.make_theme()
+
+	add_child(developer_label)
+
+	developer_label.set_anchors_preset(
+		Control.PRESET_BOTTOM_RIGHT
+	)
+
+	developer_label.offset_left = -250
+	developer_label.offset_right = -20
+	developer_label.offset_top = -40
+	developer_label.offset_bottom = -15
+
+	developer_label.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_RIGHT
+	)
+
+	developer_label.text = "CarsonCodess"
+
+	developer_label.add_theme_font_size_override(
+		"font_size",
+		18
+	)
+
+	developer_label.add_theme_color_override(
+		"font_color",
+		Color("#76849D")
+	)
+
+	developer_label.mouse_filter = (
+		Control.MOUSE_FILTER_IGNORE
+	)

@@ -1,5 +1,7 @@
 extends Node
 
+const GAME_VERSION = "0.9.0"
+
 const GAME_SCENE = "res://scenes/world/game.tscn"
 const MAIN_MENU = "res://scenes/ui/main_menu.tscn"
 
