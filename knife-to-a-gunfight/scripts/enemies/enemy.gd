@@ -395,6 +395,10 @@ func take_damage(amount: float) -> void:
 func die() -> void:
 	AudioManager.play_sfx("enemy_death", -15.0)
 	GameState.kills += 1
+	get_tree().call_group(
+	"kill_streak_display",
+	"register_kill"
+	)
 
 	if is_instance_valid(combat_fx):
 

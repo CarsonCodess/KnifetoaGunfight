@@ -6,6 +6,8 @@ var dash_label: Label
 var shield_label: Label
 var kills_label: Label
 
+var streak_label
+
 var announcement: Label
 var announcement_tween: Tween
 
@@ -58,7 +60,15 @@ func _ready() -> void:
 
 	build_announcements()
 
+	setup_kill_streak()
+
 	build_upgrade_menu()
+
+	overlay.visibility_changed.connect(
+		func():
+			streak_label.set_upgrade_dim(overlay.visible)
+	)
+	
 
 	# Create pause and game-over menus
 	run_menu = MENU_SCREEN.new()
@@ -240,6 +250,8 @@ func build_upgrade_menu() -> void:
 	var center = CenterContainer.new()
 
 	overlay.add_child(center)
+	
+	center.z_index = 2
 
 	center.set_anchors_and_offsets_preset(
 		Control.PRESET_FULL_RECT
@@ -778,3 +790,45 @@ func check_announcements():
 		AudioManager.play_sfx("boss", -5.0)
 
 	boss_was_active = boss_active
+	
+func setup_kill_streak() -> void:
+
+	streak_label = preload(
+		"res://scripts/ui/kill_streak.gd"
+	).new()
+
+	streak_label.theme = ARCADE.make_theme()
+
+	add_child(streak_label)
+
+	streak_label.set_anchors_preset(
+		Control.PRESET_CENTER_TOP
+	)
+
+	streak_label.offset_left = -450.0
+	streak_label.offset_right = 450.0
+
+	streak_label.offset_top = 160.0
+	streak_label.offset_bottom = 220.0
+
+	streak_label.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+
+	streak_label.vertical_alignment = (
+		VERTICAL_ALIGNMENT_CENTER
+	)
+
+	streak_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	ARCADE.style_heading(streak_label, 20)
+
+	streak_label.add_theme_constant_override(
+		"outline_size",
+		6
+	)
+
+	streak_label.add_theme_color_override(
+		"font_outline_color",
+		Color.BLACK
+	)
