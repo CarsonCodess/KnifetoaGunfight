@@ -2,35 +2,39 @@
 
 > You had one job. Bring a gun.
 
-**Knife to a Gunfight** is a fast-paced, top-down bullet-hell roguelite built in Godot. Every enemy is armed, the arena is procedurally generated, and the only weapon you have is a knife.
+**Knife to a Gunfight** is a fast-paced, top-down bullet-hell roguelite by **CarsonCodess**, built in Godot 4. Every enemy has a gun. You have a knife.
 
-There is no conventional ranged attack to fall back on. To survive, you have to dodge incoming fire, close the distance, time your attacks, and build a character capable of handling increasingly absurd numbers of enemies. It starts as a bad decision and quickly turns into absolute chaos.
+Dodge incoming fire, close the distance, strike at the right moment, and build a character capable of surviving increasingly unreasonable numbers of enemies. It starts as a bad decision and quickly turns into absolute chaos.
+
+**Version:** v1.0.0
 
 ## Gameplay
 
-Each run begins in a newly generated arena. Enemies spawn in waves every 30 seconds, and surviving enemies remain on the battlefield as the next wave arrives. The longer you survive, the more crowded and dangerous the arena becomes.
+Every run begins in a freshly generated arena. New enemy waves arrive every 30 seconds, and surviving enemies remain on the battlefield. Press F to advance the wave early when the current wave has finished spawning; this is optional and can make a run more dangerous.
 
-Defeating enemies drops experience. Leveling up pauses the action and presents a randomized selection of upgrade cards. Choose a card, get stronger, and jump straight back into the fight. Every five experience-earned level-ups, a boss enters the arena; defeating it grants an additional upgrade.
+Defeated enemies drop experience orbs. Fill your XP bar to level up, pause the action, and choose one of three randomized upgrade cards. Every five experience-earned level-ups, a boss enters the arena. Defeating a boss grants an additional upgrade.
 
-Your objective is simple: **survive as long as you can.**
+The goal is simple: **survive as long as possible, defeat enemies, and beat your personal high score.**
 
 ### Features
 
-- **Melee-only combat:** Stab enemies at close range or perform a powerful lunge to close the gap.
-- **Endless waves:** Enemy counts and attributes scale mathematically as the run progresses.
-- **Five enemy types:** Different firing patterns and movement behaviors force you to adapt.
-- **Boss battles:** Bosses use barrage, shockwave, and spiral projectile attacks, becoming more aggressive at low health.
-- **Procedurally generated arenas:** A new arrangement of obstacles and open spaces on every run.
-- **Randomized upgrades:** Develop a different build through common, rare, and legendary upgrade choices.
-- **Unlockable abilities:** Gain access to dashing and a temporary energy shield.
-- **Health pickups:** Periodic pickups reward players who are willing to move through dangerous parts of the arena.
-- **Retro arcade presentation:** Neon geometry, CRT-style scanlines and glow, pixel fonts, hit effects, screen shake, and animated menus.
-- **Original audio:** Electronic sound effects and separate synth-driven soundtracks for the main menu and gameplay.
-- **Tutorial and settings:** A humorous introduction to the game's mechanics, pause and game-over screens, local personal records, and audio and visual settings.
+- **Melee-only combat:** Manual knife stabs and a powerful lunge. No conventional ranged attack.
+- **Endless survival:** Mathematically increasing waves, enemy attributes, and difficulty.
+- **Procedural arenas:** Randomized dimensions and obstacle arrangements, with enemy navigation around obstacles.
+- **Five enemy types:** Pistols, shotguns, snipers, assault rifles, and SMGs.
+- **The Overkill:** Escalating boss encounters with barrage, shockwave, and rotating spiral attacks, plus an enraged phase below half health.
+- **Randomized upgrade cards:** Common, rare, epic, ability, and legendary choices.
+- **Unlockable abilities and special upgrades:** Dash, shield, Vampirism, Overdrive, Critical Strike, Extended Blade, and Second Chance.
+- **Health pickups:** Recover health by exploring the arena.
+- **Kill streaks:** Timed combos, milestone announcements, neon colors, and a draining streak indicator.
+- **Arcade presentation:** Neon geometry, CRT-inspired effects, pixel typography, animated menus, boss entrance effects, particles, screen shake, and subtle low-health vignette and heartbeat.
+- **Performance grading:** Ranks from F to S+, high-score animation, personal-best notifications, and a rank requirements panel.
+- **Interactive tutorial:** Learn the controls, enemies, and upgrade system through gameplay.
+- **Local records and settings:** Persistent high scores, survival times, wave and kill records, and adjustable audio and visual options.
 
 ## Controls
 
-The game is designed for a keyboard and mouse.
+Keyboard and mouse are recommended.
 
 | Input | Action |
 | --- | --- |
@@ -38,78 +42,125 @@ The game is designed for a keyboard and mouse.
 | Mouse | Aim |
 | Left click | Stab |
 | Right click | Lunge |
-| Dash action | Dash once the ability is unlocked |
-| Shield action | Activate the shield once it is unlocked |
-| Pause action | Pause or resume the run |
+| Space | Dash (once unlocked) |
+| Q | Shield (once unlocked) |
+| F | Skip the wave countdown when available |
+| Esc | Pause / resume |
+| R | Quickly restart from the game-over screen |
 
-The tutorial introduces the abilities and their controls. Keyboard bindings for dash, shield, and pause can also be checked in Godot's **Project Settings → Input Map**.
-
-Stabs are intentionally triggered by individual clicks, rather than automatic attacks. Movement, aiming, timing, and positioning are central to the challenge.
+Stabs are deliberately triggered by individual clicks rather than automatic attacks. Movement, timing, and positioning are central to the challenge.
 
 ## Know your enemies
 
 | Enemy | Behavior |
 | --- | --- |
-| Pistol | Fires individual shots at a steady pace. |
-| Shotgun | Fires a spread of projectiles, making close-range approaches difficult. |
-| Sniper | Telegraphed, high-damage shots that reward precise dodging. |
-| Assault Rifle | Fires controlled bursts that pressure the player into moving. |
-| SMG | Fires rapid, short bursts with a wider spread. |
-| Boss | Cycles through barrage, shockwave, and spiral attacks; becomes more aggressive below half health. |
+| Pistol | Yellow circular enemies fire individual shots at a steady pace. |
+| Shotgun | Orange square enemies fire spreads that punish close-range approaches. |
+| Sniper | Pink diamond enemies telegraph high-damage shots with red aiming lines. |
+| Assault Rifle | Green hexagonal enemies fire controlled three-shot bursts. |
+| SMG | Purple triangular enemies fire rapid short bursts. |
+| The Overkill | A magenta mechanical boss with barrage, shockwave, and spiral attacks; becomes more aggressive below half health. |
 
-Enemies attempt to maintain preferred fighting distances and navigate around obstacles, so getting close enough to attack is part of the challenge.
+Enemies attempt to maintain their preferred fighting distances and navigate around obstacles. Closing the distance is part of the challenge.
 
-## Progression
+## Progression and upgrades
 
-There are five main upgrade categories:
+Choose one of three cards each time you level up. The action pauses while you choose.
+
+### Basic upgrades and abilities
 
 | Upgrade | Effect |
 | --- | --- |
-| Dash | Unlocks a rapid movement ability with a cooldown. |
-| Shield | Unlocks temporary protection with a cooldown. |
-| Health | Increases maximum health. |
-| Speed | Increases movement speed. |
-| Damage | Increases stab and lunge damage. |
+| Second Wind | Increases maximum health and adds the increase to current health. |
+| Adrenaline | Increases movement speed. |
+| Sharpened Edge | Increases stab and lunge damage. |
+| Dash | Unlocks fast movement with brief protection from damage. |
+| Shield | Unlocks temporary protection from incoming damage. |
 
-Dash and shield are one-time unlocks. Health, speed, and damage upgrades can stack throughout a run. Stat upgrades have randomized rarities and strengths, allowing different builds to emerge each time.
+Health, speed, and damage upgrades can stack. Their strength depends on card rarity. Dash and shield are one-time unlocks.
 
-Health pickups appear during a run and restore a portion of maximum health, offering a reason to keep exploring the arena instead of staying in one spot.
+### Special rare upgrades
+
+| Upgrade | Effect | Maximum |
+| --- | --- | --- |
+| Vampirism | Restore 1 HP per regular enemy eliminated. | 4 HP per kill |
+| Overdrive | Reduce lunge cooldown by 15%. | 0.45-second minimum cooldown |
+| Critical Strike | Add 10 percentage points to the chance of dealing double damage. | 50% critical chance |
+| Extended Blade | Increase knife reach by 15%, including the attack hitbox and visual effect. | 80% additional blade length |
+
+A special rare card has a 20% chance to appear in an upgrade selection, provided eligible upgrades remain. Maxed-out special upgrades are removed from the eligible pool.
+
+### Legendary upgrade
+
+**Second Chance** has a 1% chance to appear in an upgrade selection while eligible. It prevents one lethal hit and restores 50% of maximum health. It does not grant additional temporary invulnerability. Once acquired, it cannot appear again during that run, even after being consumed.
+
+All upgrades reset when a new run begins.
+
+## Scoring and personal records
+
+| Action | Points |
+| --- | ---: |
+| Regular enemy eliminated | 100 |
+| Boss defeated | 1,500 |
+| Each full second survived | 5 |
+
+Wave skipping does not directly award points.
+
+### Performance ranks
+
+| Rank | Minimum score | Title |
+| --- | ---: | --- |
+| S+ | 150,000 | The Gun Was Unnecessary |
+| S | 75,000 | Absolute Menace |
+| A | 35,000 | Certified Menace |
+| B | 15,000 | Professional Stabber |
+| C | 6,000 | Survivor |
+| D | 1,500 | Questionable Strategy |
+| F | 0 | Should've Brought a Gun |
+
+The game-over screen displays run statistics, the earned rank, score, rank requirements, and personal-best celebrations when applicable.
+
+Records are saved locally, independently of the game executable. Browser storage and desktop storage are separate. Tutorial runs are excluded from records. Version 1.0.0 does not include a global leaderboard or online accounts.
 
 ## Design philosophy
 
-The game was built around a deliberately unfair premise: the player is outgunned from the start. The goal, however, is to make losing feel like a consequence of the player's decisions, not a random punishment.
+The game was built around a deliberately unfair premise: the player is outgunned from the start. The goal is to make losing feel like a consequence of movement, timing, and build decisions rather than arbitrary punishment.
 
-Early versions were overwhelming almost immediately. Through hands-on playtesting, the initial enemy count, spawn timing, damage, and experience requirements were adjusted so that players have time to establish a build before the difficulty ramps up. Later waves deliberately become crowded and hectic.
+Early versions were overwhelming almost immediately. Through hands-on playtesting, the initial enemy count, damage, experience requirements, health recovery, crowd movement, and boss attacks were adjusted to give players room to establish a build before the later waves become chaotic.
 
-The visual style borrows from the atmosphere of old arcade cabinets: minimal shapes, saturated neon colors against a dark background, pixel typography, electronic sound effects, and a CRT-inspired finish. The soundtrack contrasts a relaxed synth-driven main menu with more energetic music during combat.
+The art direction is inspired by old arcade cabinets: minimalist shapes, saturated neon colors, dark arenas, pixel typography, electronic sounds, and a CRT-inspired finish. The soundtrack contrasts a relaxed synth-driven main menu with more energetic combat music.
 
 ## How AI was used
 
-This game was created through an **AI-assisted, human-directed development process**. The original concept, creative direction, implementation decisions, and playtesting came from the developer. ChatGPT was used as a programming assistant and creative collaborator throughout the project.
+This game was created through an **AI-assisted, human-directed development process**. The original concept, creative direction, gameplay decisions, implementation, and playtesting were led by CarsonCodess. ChatGPT was used as a programming assistant and creative collaborator throughout development.
 
 AI assistance included:
 
-- **Game design:** Breaking the initial concept into development stages, brainstorming mechanics, and proposing progression systems, difficulty curves, and enemy behaviors.
-- **Programming:** Drafting GDScript implementations for movement, combat, enemies, bosses, enemy pathfinding, experience, upgrades, procedural generation, menus, and audio.
-- **Visual design:** Developing the neon arcade palette, UI concepts, procedural drawing code, animation effects, particles, and CRT-style shader effects.
-- **Audio:** Helping implement procedurally synthesized electronic sound effects in Godot and generating original instrumental tracks for the menu and combat using an AI audio-generation tool.
-- **Debugging:** Working through errors and behavioral issues encountered while implementing and testing the game, including menu layout and repeated sound playback.
-- **Balancing:** Analyzing playtest feedback and suggesting changes to early-game difficulty, experience progression, enemy spawning, and health pickups.
-- **Documentation:** Assisting with the organization and writing of this README.
+- **Game design:** Brainstorming mechanics, progression systems, enemy behaviors, boss patterns, scoring, and difficulty curves.
+- **Programming:** Drafting and refining GDScript for movement, combat, enemies, bosses, navigation, procedural generation, upgrades, records, tutorial, and menus.
+- **Visual design:** Developing the neon arcade palette, procedural graphics, UI designs, animations, particle effects, and CRT-style shaders.
+- **Audio:** Helping implement procedural electronic sound effects and generating original instrumental menu and combat music using AI audio-generation tools.
+- **Promotional artwork:** Generating cover and page artwork based on the game's visual direction and actual gameplay screenshots.
+- **Debugging and balancing:** Investigating errors, iterating on mechanics, and proposing adjustments in response to developer and playtester feedback.
+- **Documentation:** Assisting with README writing and release-page descriptions.
 
-The developer assembled the project in Godot, integrated and adjusted the suggested code, tested the result, rejected ideas that did not fit the intended gameplay, and chose the final creative direction. AI was not used as a substitute for playtesting or as an autonomous game developer.
+CarsonCodess assembled the project in Godot, integrated and adjusted code, selected the creative direction, tested and balanced the mechanics, and decided which suggestions to keep or reject. AI was not an autonomous game developer or a substitute for hands-on playtesting.
 
-The game does not require an AI service or an internet connection for its core gameplay; the AI-assisted work is incorporated into ordinary game code and local assets.
+The game does not require an AI service for gameplay. The AI-assisted work is incorporated into ordinary source code and bundled assets.
 
-## Running the project
+## Playing and running the project
 
-### Requirements
+### Exported builds
+
+The project is designed for Windows desktop and web browser play. Where provided, download and extract the Windows release before launching the executable, or launch the HTML5 build directly from the itch.io game page. A keyboard and mouse are required for the intended controls.
+
+### Godot source project
+
+Requirements:
 
 - Godot Engine 4.x
 - A keyboard and mouse
-- The complete project directory, including its bundled assets
-
-### Getting started
+- The complete project directory, including bundled assets
 
 1. Download or clone the project repository.
 2. Open Godot's Project Manager.
@@ -117,24 +168,32 @@ The game does not require an AI service or an internet connection for its core g
 4. Allow Godot to import the included assets.
 5. Press **F5** to run the game.
 
+Personal records and settings are stored in Godot's user-data directory, using `user://knife_settings.cfg`.
+
 ## Technology
 
 - **Engine:** Godot 4
 - **Language:** GDScript
 - **Rendering:** 2D procedural geometry, particles, and custom shaders
-- **Audio:** Procedural PCM sound effects and imported instrumental audio tracks
-- **Data:** Local configuration files for settings and personal records
+- **Audio:** Procedural sound effects and imported instrumental audio tracks
+- **Persistence:** Local configuration file for personal records and settings
+- **Target platforms:** Windows and HTML5
 
 ## Credits
 
-- **Game concept, direction, implementation, and playtesting:** Carson
+- **Game concept, design, development, creative direction and playtesting:** CarsonCodess
+- **Playtesters:** AnCatt, MatPat
+- **AI-assisted development and promotional artwork:** ChatGPT
 - **Engine:** [Godot Engine](https://godotengine.org/)
-- **AI assistance:** ChatGPT and AI-generated instrumental audio
 - **Typography:** [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) and [VT323](https://fonts.google.com/specimen/VT323)
+
+Thank you to everyone who has played, tested, and provided feedback.
 
 ## Development status
 
-The core game is playable and has been iteratively tested. The project remains in development, with further polishing, performance testing, and release packaging planned.
+Version 1.0.0 includes the core game, expanded progression, the completed tutorial, arcade-style presentation, and local scoring and ranks. Windows and web release builds are intended targets; final export testing and packaging are separate release steps.
+
+A global leaderboard and online player profiles may be considered for future updates.
 
 ---
 
