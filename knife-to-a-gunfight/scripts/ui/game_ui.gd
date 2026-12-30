@@ -8,6 +8,9 @@ var kills_label: Label
 
 var streak_label
 
+var boss_flash: ColorRect
+var boss_flash_tween: Tween
+
 var announcement: Label
 var announcement_tween: Tween
 
@@ -53,6 +56,8 @@ func _ready() -> void:
 	wave_manager = get_parent().get_node_or_null(
 		"WaveManager"
 	)
+
+	build_boss_warning()
 
 	build_hud()
 
@@ -745,7 +750,7 @@ func build_announcements():
 	announcement.hide()
 
 
-func announce(message: String, color: Color):
+func announce(message: String, color: Color, duration: float = 1.5):
 	if announcement_tween and announcement_tween.is_valid():
 		announcement_tween.kill()
 
@@ -757,7 +762,7 @@ func announce(message: String, color: Color):
 
 	announcement_tween = create_tween()
 
-	announcement_tween.tween_interval(1.5)
+	announcement_tween.tween_interval(duration)
 
 	announcement_tween.tween_property(
 		announcement,
@@ -786,8 +791,8 @@ func check_announcements():
 	var boss_active = not get_tree().get_nodes_in_group("bosses").is_empty()
 
 	if boss_active and not boss_was_active:
-		announce("BOSS INCOMING", ARCADE.PINK)
-		AudioManager.play_sfx("boss", -5.0)
+
+		boss_entrance()
 
 	boss_was_active = boss_active
 	
@@ -831,4 +836,80 @@ func setup_kill_streak() -> void:
 	streak_label.add_theme_color_override(
 		"font_outline_color",
 		Color.BLACK
+	)
+
+func build_boss_warning() -> void:
+
+	boss_flash = ColorRect.new()
+
+	add_child(boss_flash)
+
+	boss_flash.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+
+	boss_flash.mouse_filter = (
+		Control.MOUSE_FILTER_IGNORE
+	)
+
+	boss_flash.color = Color(
+		1.0, 0.04, 0.15, 0.18
+	)
+
+	boss_flash.modulate.a = 0.0
+
+	boss_flash.hide()
+
+func boss_entrance() -> void:
+
+	announce(
+		"WARNING // BOSS INCOMING",
+		ARCADE.PINK,
+		2.2
+	)
+
+	AudioManager.play_sfx("boss", -5.0)
+
+	# Camera shake
+	var combat_fx = get_parent().get_node_or_null(
+		"CombatFX"
+	)
+
+	if is_instance_valid(combat_fx):
+
+		combat_fx.shake(8.0)
+
+	# Cancel any previous entrance animation
+	if boss_flash_tween and boss_flash_tween.is_valid():
+
+		boss_flash_tween.kill()
+
+	boss_flash.show()
+
+	boss_flash.modulate.a = 0.0
+
+	boss_flash_tween = create_tween()
+
+	boss_flash_tween.set_pause_mode(
+		Tween.TWEEN_PAUSE_STOP
+	)
+
+	# Red pulse
+	boss_flash_tween.tween_property(
+		boss_flash,
+		"modulate:a",
+		1.0,
+		0.15
+	)
+
+	boss_flash_tween.tween_property(
+		boss_flash,
+		"modulate:a",
+		0.0,
+		0.8
+	)
+
+	boss_flash_tween.finished.connect(
+		func():
+			boss_flash.hide()
 	)
