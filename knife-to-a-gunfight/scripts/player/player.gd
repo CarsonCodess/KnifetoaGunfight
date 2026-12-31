@@ -13,6 +13,9 @@ var vampirism_heal: float = 0.0
 var critical_chance: float = 0.0
 var blade_range_multiplier: float = 1.0
 
+# One-time loadout upgrades
+var acquired_loadout_upgrades: Dictionary = {}
+
 # Legendary upgrade
 var second_chance_unlocked: bool = false
 var second_chance_used: bool = false
@@ -262,6 +265,13 @@ func deal_attack_damage(damage: float) -> void:
 			enemies_hit[enemy_id] = true
 
 			var actual_damage: float = damage
+			
+			# Last Stand damage bonus
+			if acquired_loadout_upgrades.has("last_stand"):
+
+				if health <= max_health * 0.35:
+
+					actual_damage *= 1.40
 
 			if randf() < critical_chance:
 
@@ -832,7 +842,8 @@ func apply_upgrade(
 			second_chance_used = false
 
 		_:
-			return false
+			if not apply_loadout_upgrade(upgrade_id):
+				return false
 
 	pending_upgrades -= 1
 
@@ -873,13 +884,22 @@ func can_receive_rare_upgrade(id: String) -> bool:
 		"second_chance":
 			return not second_chance_unlocked
 
-	return false
+	return can_receive_loadout_upgrade(id)
 
 func on_enemy_killed() -> void:
 
 	if GameState.tutorial_mode:
 		return
 
+	# Momentum
+	if acquired_loadout_upgrades.has("momentum"):
+
+		lunge_timer = maxf(
+			0.0,
+			lunge_timer - 0.18
+		)
+
+	# Vampirism
 	if vampirism_heal <= 0.0:
 		return
 
@@ -888,3 +908,102 @@ func on_enemy_killed() -> void:
 	if recovered > 0.0:
 
 		print("Vampirism healed: ", recovered)
+
+func can_receive_loadout_upgrade(id: String) -> bool:
+
+	if GameState.tutorial_mode:
+		return false
+
+	if acquired_loadout_upgrades.has(id):
+		return false
+
+	match id:
+
+		"glass_cannon", \
+		"juggernaut", \
+		"quick_hands", \
+		"kinetic_blade", \
+		"last_stand", \
+		"momentum":
+
+			return true
+
+		"afterburner":
+
+			return dash_unlocked
+
+		"reinforced_shield":
+
+			return shield_unlocked
+
+	return false
+
+func apply_loadout_upgrade(id: String) -> bool:
+
+	if not can_receive_loadout_upgrade(id):
+		return false
+
+	match id:
+
+		# Increased damage, reduced health
+		"glass_cannon":
+
+			stab_damage *= 1.45
+			lunge_damage *= 1.45
+
+			max_health *= 0.80
+			health *= 0.80
+
+		# Increased health, reduced speed
+		"juggernaut":
+
+			max_health *= 1.50
+			health *= 1.50
+
+			move_speed *= 0.85
+
+		# Faster but weaker stabs
+		"quick_hands":
+
+			stab_cooldown *= 0.70
+			stab_damage *= 0.85
+
+			stab_timer = minf(
+				stab_timer,
+				stab_cooldown
+			)
+
+		# Faster and longer lunges
+		"kinetic_blade":
+
+			lunge_speed *= 1.35
+			lunge_cooldown *= 1.20
+
+		# Faster dashes
+		"afterburner":
+
+			dash_speed *= 1.30
+			dash_cooldown *= 1.25
+
+		# Longer shield protection
+		"reinforced_shield":
+
+			shield_duration += 1.0
+			shield_cooldown += 2.0
+
+		# Conditional abilities
+		"last_stand", "momentum":
+
+			pass
+
+		_:
+
+			return false
+
+	health = minf(health, max_health)
+
+	acquired_loadout_upgrades[id] = true
+
+	print("Loadout upgrade acquired: ", id)
+
+	return true

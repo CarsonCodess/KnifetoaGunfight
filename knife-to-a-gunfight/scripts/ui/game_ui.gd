@@ -10,6 +10,33 @@ var low_health_fx
 
 var upgrade_subtitle: Label
 
+const LOADOUT_CARDS = {
+
+	"glass_cannon":
+		"RARE\n\nGLASS CANNON\n\n+45% DAMAGE\n-20% MAX HP",
+
+	"juggernaut":
+		"RARE\n\nJUGGERNAUT\n\n+50% MAX HP\n-15% SPEED",
+
+	"quick_hands":
+		"RARE\n\nQUICK HANDS\n\n-30% STAB CD\n-15% STAB DMG",
+
+	"kinetic_blade":
+		"RARE\n\nKINETIC BLADE\n\n+35% LUNGE SPEED\n+20% LUNGE CD",
+
+	"afterburner":
+		"RARE\n\nAFTERBURNER\n\n+30% DASH SPEED\n+25% DASH CD",
+
+	"reinforced_shield":
+		"RARE\n\nREINFORCED\nSHIELD\n\n+1s DURATION\n+2s COOLDOWN",
+
+	"last_stand":
+		"RARE\n\nLAST STAND\n\n+40% DAMAGE\nBELOW 35% HP",
+
+	"momentum":
+		"RARE\n\nMOMENTUM\n\n-0.18s LUNGE CD\nPER KILL"
+}
+
 var tutorial_upgrade_explained: bool = false
 
 var streak_label
@@ -432,6 +459,13 @@ func show_upgrades() -> void:
 		if player.can_receive_rare_upgrade(id):
 
 			rare_pool.append(id)
+			
+	# New one-time loadout upgrades
+	for id in LOADOUT_CARDS:
+
+		if player.can_receive_rare_upgrade(id):
+
+			rare_pool.append(id)
 
 	var special_roll = randf()
 
@@ -443,7 +477,7 @@ func show_upgrades() -> void:
 			selected_ids[randi_range(0, 2)] = "second_chance"
 
 	# 20% chance of a special rare upgrade
-	elif special_roll < 0.21:
+	elif special_roll < 0.31:
 
 		if not rare_pool.is_empty():
 
@@ -517,6 +551,15 @@ func enable_cards() -> void:
 
 
 func roll_upgrade(id: String) -> Dictionary:
+	
+	if LOADOUT_CARDS.has(id):
+
+		return {
+			"id": id,
+			"multiplier": 1.0,
+			"color": Color.CORNFLOWER_BLUE,
+			"text": LOADOUT_CARDS[id]
+		}
 	
 	if id in [
 	"vampirism",
