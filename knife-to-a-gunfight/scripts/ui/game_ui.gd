@@ -276,6 +276,18 @@ func _process(_delta: float) -> void:
 			]
 		)
 	
+	var chest_manager = get_tree().get_first_node_in_group(
+	"chest_manager"
+	)
+
+	if is_instance_valid(chest_manager):
+
+		var chest_hint: String = chest_manager.get_hint()
+
+		if not chest_hint.is_empty():
+
+			wave_label.text += "\n" + chest_hint
+	
 	check_announcements()
 
 func build_upgrade_menu() -> void:
