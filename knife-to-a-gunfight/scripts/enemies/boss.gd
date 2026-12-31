@@ -38,6 +38,8 @@ var preferred_distance: float = 130.0
 # Attack information
 var attack_pattern: int = Attack.BARRAGE
 
+@export var spawn_wave: int = 1
+
 var attack_timer: float = 1.5
 var warning_timer: float = 0.0
 var warning_active: bool = false
@@ -59,11 +61,43 @@ func _ready() -> void:
 
 	add_to_group("bosses")
 
-	max_health = 600.0 + 250.0 * (boss_number - 1)
+	var late_waves: int = maxi(
+		0,
+		spawn_wave - 6
+	)
+
+	# Scale health by boss number AND current wave
+	max_health = (
+		600.0
+		* pow(2.0, boss_number - 1)
+		* pow(1.08, late_waves)
+	)
+
+	# Scale bullet damage
+	bullet_damage = (
+		(bullet_damage + 6.0 * (boss_number - 1))
+		* pow(1.15, late_waves)
+	)
+
+	if boss_number >= 2:
+
+		var current_player = get_tree().get_first_node_in_group(
+			"player"
+		)
+
+		if is_instance_valid(current_player):
+
+			var player_damage: float = maxf(
+				current_player.stab_damage,
+				current_player.lunge_damage
+			)
+
+			max_health = maxf(
+				max_health,
+				player_damage * 12.0
+			)
 
 	health = max_health
-
-	bullet_damage += 6.0 * (boss_number - 1)
 
 	print("Boss ", boss_number, " spawned!")
 

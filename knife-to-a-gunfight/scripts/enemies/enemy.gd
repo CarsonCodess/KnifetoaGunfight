@@ -92,27 +92,47 @@ func _ready() -> void:
 	configure_flanking()
 
 	# Difficulty scaling
-	health *= 1.0 + 0.08 * (spawn_wave - 1)
+	# Early game difficulty
+	var early_waves = clampi(
+		spawn_wave - 1,
+		0,
+		4
+	)
 
-	bullet_damage *= 1.0 + 0.04 * (spawn_wave - 1)
+	# Exponential difficulty after Wave 5
+	var late_waves = maxi(
+		0,
+		spawn_wave - 5
+	)
 
-	# Early-game difficulty adjustment
-	match spawn_wave:
-		1:
-			bullet_damage *= 0.85
-			fire_interval *= 1.30
+	# Enemy health
+	health *= (
+		(1.0 + 0.08 * early_waves)
+		* pow(1.16, late_waves)
+	)
 
-		2:
-			bullet_damage *= 0.92
-			fire_interval *= 1.15
+	# Enemy damage
+	bullet_damage *= (
+		(1.0 + 0.04 * early_waves)
+		* pow(1.22, late_waves)
+	)
 
-		3:
-			bullet_damage *= 0.97
-			fire_interval *= 1.05
-
+	# Enemy movement speed
 	move_speed *= minf(
-		1.0 + 0.01 * (spawn_wave - 1),
-		1.35
+		1.0 + 0.015 * (spawn_wave - 1),
+		1.50
+	)
+
+	# Faster attacks in late-game waves
+	fire_interval *= maxf(
+		0.65,
+		pow(0.985, late_waves)
+	)
+
+	# Faster projectiles
+	bullet_speed *= minf(
+		1.35,
+		1.0 + 0.012 * late_waves
 	)
 
 	$NeonBody.style_index = int(weapon_type) + 1

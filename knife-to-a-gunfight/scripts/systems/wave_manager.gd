@@ -304,6 +304,7 @@ func update_boss_spawn(delta: float) -> void:
 	var boss = BOSS_SCENE.instantiate()
 
 	boss.boss_number = bosses_spawned + 1
+	boss.spawn_wave = wave
 
 	boss.position = get_parent().to_local(
 		spawn_position
