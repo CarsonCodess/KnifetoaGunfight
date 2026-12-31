@@ -181,7 +181,7 @@ func show_credits() -> void:
 	add_credits_section(
 		content,
 		"PLAYTESTERS",
-		"AnCatt\nMatPat"
+		"AnCatt\nMatPat\nHookTek\nImated"
 	)
 
 	# AI acknowledgement
