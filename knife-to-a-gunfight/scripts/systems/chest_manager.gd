@@ -12,6 +12,8 @@ extends Node2D
 var chest_timer: float = 0.0
 var visual_time: float = 0.0
 
+var training_chest_opened: bool = false
+
 var chests: Array[Vector2] = []
 
 var arena
@@ -55,21 +57,25 @@ func _physics_process(delta: float) -> void:
 
 	chest_timer -= delta
 
-	if chest_timer <= 0.0:
+	if not GameState.tutorial_mode:
 
-		if chests.size() < max_chests:
+		chest_timer -= delta
 
-			if spawn_chest():
+		if chest_timer <= 0.0:
 
-				reset_spawn_timer()
+			if chests.size() < max_chests:
+
+				if spawn_chest():
+
+					reset_spawn_timer()
+
+				else:
+
+					chest_timer = 3.0
 
 			else:
 
-				chest_timer = 3.0
-
-		else:
-
-			reset_spawn_timer()
+				reset_spawn_timer()
 
 	if Input.is_action_just_pressed("interact"):
 
@@ -128,6 +134,12 @@ func spawn_chest() -> bool:
 
 		chests.append(candidate)
 
+		VoiceManager.play_line(
+			"chest_spawn",
+			false,
+			15
+		)
+
 		print("Upgrade chest spawned!")
 
 		return true
@@ -156,6 +168,18 @@ func try_open_chest() -> void:
 		chests.remove_at(i)
 
 		queue_redraw()
+
+		if GameState.tutorial_mode:
+
+			training_chest_opened = true
+
+		else:
+
+			VoiceManager.play_line(
+				"chest_open",
+				false,
+				15
+			)
 
 		player.request_upgrades(1)
 
@@ -313,3 +337,18 @@ func _draw() -> void:
 					16,
 					gold
 				)
+
+func spawn_training_chest(world_position: Vector2) -> void:
+
+	if not GameState.tutorial_mode:
+		return
+
+	chests.clear()
+
+	training_chest_opened = false
+
+	chests.append(world_position)
+
+	set_physics_process(true)
+
+	queue_redraw()

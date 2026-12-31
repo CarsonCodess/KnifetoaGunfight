@@ -6,13 +6,23 @@
 
 Dodge incoming fire, close the distance, strike at the right moment, and build a character capable of surviving increasingly unreasonable numbers of enemies. It starts as a bad decision and quickly turns into absolute chaos.
 
-**Latest update:** The Arcade Narrator — 53 original voice lines, a neon death sequence, and independent voice volume controls.
+**Version:** v1.2.0 — Loot & Loadouts
 
-## What's new — The Arcade Narrator
+## What's new — Loot & Loadouts
+
+Exploration now matters. Golden supply chests appear around the arena, offering free upgrade selections without requiring experience. Eight additional one-time loadout upgrades introduce new playstyles, including powerful bonuses with meaningful trade-offs.
+
+- **Supply chests:** Locate golden chests with the HUD's direction and distance indicator, approach them, and press **E** to open. The chest disappears after granting a free upgrade selection.
+- **Eight new special rare upgrades:** Glass Cannon, Juggernaut, Quick Hands, Kinetic Blade, Afterburner, Reinforced Shield, Last Stand, and Momentum.
+- **Build overview:** Press **TAB** to pause the run and inspect current statistics, acquired upgrades, and upgrade counts. Press TAB or Escape to close.
+- **Expanded interactive tutorial:** New lessons teach chest interaction, reviewing the build, and considering upgrade trade-offs.
+- **New narrator dialogue:** Four additional lines cover the new tutorial lessons and supply chest events, bringing the voice-line roster to 57.
+
+## The Arcade Narrator
 
 The game now has its own sarcastic, retro-arcade announcer, performed by CarsonCodess and processed using Audacity. The narrator teaches the game, reacts to kill streaks, warns of boss encounters and critical health, announces upgrades and records, and delivers a different response based on the player's final rank.
 
-- **53 recorded voice lines** covering tutorials, menus, gameplay, bosses, kill streaks, ranks, and records.
+- **57 voice lines** covering tutorials, menus, gameplay, bosses, kill streaks, ranks, and records.
 - **Five randomized death lines** accompanied by a white flash, expanding neon rings, and disintegrating cyan fragments. The battlefield freezes and the results screen waits for the death animation and dialogue to finish.
 - **Priority-based voice playback** keeps announcements from talking over one another and lets critical events interrupt lower-priority dialogue.
 - **Independent voice volume** joins the existing master, music, and sound-effect settings. Music ducking is designed to make the voice easier to hear during dialogue.
@@ -21,7 +31,7 @@ The game now has its own sarcastic, retro-arcade announcer, performed by CarsonC
 
 Every run begins in a freshly generated arena. New enemy waves arrive every 30 seconds, and surviving enemies remain on the battlefield. Press F to advance the wave early when the current wave has finished spawning; this is optional and can make a run more dangerous.
 
-Defeated enemies drop experience orbs. Fill your XP bar to level up, pause the action, and choose one of three randomized upgrade cards. Every five experience-earned level-ups, a boss enters the arena. Defeating a boss grants an additional upgrade.
+Defeated enemies drop experience orbs. Fill your XP bar to level up, pause the action, and choose one of three randomized upgrade cards. Every five experience-earned level-ups, a boss enters the arena. Defeating a boss grants an additional upgrade. Golden supply chests also provide a free upgrade selection without increasing your XP level or directly progressing boss spawns.
 
 The goal is simple: **survive as long as possible, defeat enemies, and beat your personal high score.**
 
@@ -35,6 +45,9 @@ The goal is simple: **survive as long as possible, defeat enemies, and beat your
 - **Randomized upgrade cards:** Common, rare, epic, ability, and legendary choices.
 - **Unlockable abilities and special upgrades:** Dash, shield, Vampirism, Overdrive, Critical Strike, Extended Blade, and Second Chance.
 - **Health pickups:** Recover health by exploring the arena.
+- **Golden upgrade chests:** Locate supply caches across the arena and open them for free upgrades.
+- **Build overview:** Pause with TAB to see your current stats, acquired upgrades, stack counts, and whether Second Chance has been consumed.
+- **Trade-off upgrades:** Powerful one-time bonuses may reduce health, damage, movement speed, or ability availability.
 - **Kill streaks:** Timed combos, milestone announcements, neon colors, and a draining streak indicator.
 - **Arcade presentation:** Neon geometry, CRT-inspired effects, pixel typography, animated menus, boss entrance effects, particles, screen shake, and subtle low-health vignette and heartbeat.
 - **Performance grading:** Ranks from F to S+, high-score animation, personal-best notifications, and a rank requirements panel.
@@ -55,6 +68,8 @@ Keyboard and mouse are recommended.
 | Space | Dash (once unlocked) |
 | Q | Shield (once unlocked) |
 | F | Skip the wave countdown when available |
+| E | Open a nearby upgrade chest |
+| TAB | Open / close the build overview (pauses gameplay) |
 | Esc | Pause / resume |
 | R | Quickly restart from the game-over screen |
 
@@ -98,7 +113,34 @@ Health, speed, and damage upgrades can stack. Their strength depends on card rar
 | Critical Strike | Add 10 percentage points to the chance of dealing double damage. | 50% critical chance |
 | Extended Blade | Increase knife reach by 15%, including the attack hitbox and visual effect. | 80% additional blade length |
 
-A special rare card has a 20% chance to appear in an upgrade selection, provided eligible upgrades remain. Maxed-out special upgrades are removed from the eligible pool.
+A special rare replacement has a 30% chance to appear per upgrade selection, provided eligible upgrades remain. Original special rares share this pool with the eight new loadout upgrades. Maxed-out and already acquired one-time upgrades are removed from the eligible pool.
+
+### One-time loadout upgrades
+
+| Upgrade | Benefit | Trade-off / condition |
+| --- | --- | --- |
+| Glass Cannon | +45% stab and lunge damage | −20% maximum health |
+| Juggernaut | +50% maximum health | −15% movement speed |
+| Quick Hands | −30% stab cooldown | −15% stab damage |
+| Kinetic Blade | +35% lunge speed | +20% lunge cooldown |
+| Afterburner | +30% dash speed | +25% dash cooldown; requires Dash |
+| Reinforced Shield | +1 second shield duration | +2 seconds shield cooldown; requires Shield |
+| Last Stand | +40% attack damage at or below 35% health | Conditional on low health |
+| Momentum | −0.18 seconds remaining lunge cooldown per regular enemy kill | Only reduces an existing cooldown |
+
+All eight can be acquired once per run. Glass Cannon and Juggernaut preserve the player's current health percentage when changing maximum health. Last Stand stacks with critical strikes; Momentum works independently of Vampirism.
+
+### Supply chests
+
+Golden chests spawn away from the player in valid arena positions. The current chest-manager configuration starts with a chest after 5 seconds and attempts to spawn subsequent chests every 45–55 seconds, with at most two active at once. These timings are configurable in Godot.
+
+The HUD displays the nearest chest's direction and distance. Approach within its interaction radius and press E when the prompt appears. Each opened chest grants one normal upgrade selection, including a chance to encounter special rare or legendary cards. Chest rewards do not grant XP or increase the player's level.
+
+The training mode uses a controlled demonstration chest rather than random supply spawns.
+
+### Reviewing your build
+
+Press TAB during a run to inspect statistics such as health, movement speed, damage, attack cooldowns, critical chance, blade reach, Vampirism, and unlocked abilities. The overview lists all successfully acquired upgrades and their counts, and indicates active Last Stand and whether Second Chance has been consumed. Gameplay pauses while the overview is open.
 
 ### Legendary upgrade
 
@@ -150,7 +192,7 @@ AI assistance included:
 - **Programming:** Drafting and refining GDScript for movement, combat, enemies, bosses, navigation, procedural generation, upgrades, records, tutorial, and menus.
 - **Visual design:** Developing the neon arcade palette, procedural graphics, UI designs, animations, particle effects, and CRT-style shaders.
 - **Audio:** Helping implement electronic sound effects, generating original instrumental menu and combat music with AI audio-generation tools, and advising on voice processing, dialogue integration, announcement priorities, and audio settings.
-- **Narrator writing:** Collaborating on the 53 original dialogue lines and suggesting delivery styles. The actual voice was performed and recorded by CarsonCodess, not generated by an AI voice model. Audacity pitch, filtering, compression, and tremolo effects were used to create the robotic arcade sound.
+- **Narrator writing:** Collaborating on the original dialogue lines, including the expanded chest and build tutorial and suggesting delivery styles. The actual voice was performed and recorded by CarsonCodess, not generated by an AI voice model. Audacity pitch, filtering, compression, and tremolo effects were used to create the robotic arcade sound.
 - **Promotional artwork:** Generating cover and page artwork based on the game's visual direction and actual gameplay screenshots.
 - **Debugging and balancing:** Investigating errors, iterating on mechanics, and proposing adjustments in response to developer and playtester feedback.
 - **Documentation:** Assisting with README writing and release-page descriptions.
@@ -186,14 +228,14 @@ Personal records and settings are stored in Godot's user-data directory, using `
 - **Engine:** Godot 4
 - **Language:** GDScript
 - **Rendering:** 2D procedural geometry, particles, and custom shaders
-- **Audio:** Electronic sound effects, imported instrumental music, 53 recorded WAV voice lines, and a dedicated GDScript VoiceManager
+- **Audio:** Electronic sound effects, imported instrumental music, 57 WAV voice lines, and a dedicated GDScript VoiceManager
 - **Persistence:** Local configuration file for personal records and settings
 - **Target platforms:** Windows and HTML5
 
 ## Credits
 
 - **Game concept, design, development, creative direction, narrator voice performance and playtesting:** CarsonCodess
-- **Playtesters:** AnCatt, MatPat
+- **Playtesters:** AnCatt, MatPat, HookTek, Imated
 - **AI-assisted development and promotional artwork:** ChatGPT
 - **Voice recording and processing:** [Audacity](https://www.audacityteam.org/)
 - **Engine:** [Godot Engine](https://godotengine.org/)
@@ -203,7 +245,7 @@ Thank you to everyone who has played, tested, and provided feedback.
 
 ## Development status
 
-The core game, expanded progression, voiced tutorial, arcade-style presentation, narrator system, and local scoring and ranks are implemented. Windows and browser builds are supported targets; final testing of the latest audio changes and packaging should be completed before publishing an updated release.
+The core game, expanded progression, supply chests, one-time loadout upgrades, TAB build overview, voiced tutorial, arcade-style presentation, narrator system, and local scoring and ranks are implemented. The latest tutorial completion and export behavior should be checked in a final playtest. Windows and browser builds are supported targets; final testing of the latest audio changes and packaging should be completed before publishing an updated release.
 
 A global leaderboard and online player profiles may be considered for future updates.
 

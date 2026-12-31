@@ -24,6 +24,8 @@ const VOICE_LINES = {
 	Lesson.EXPERIENCE: "tutorial_xp",
 	Lesson.DASH: "tutorial_dash",
 	Lesson.SHIELD: "tutorial_shield",
+	Lesson.CHEST: "tutorial_chest",
+	Lesson.BUILD: "tutorial_build",
 	Lesson.FINISH: "tutorial_finish"
 }
 
@@ -39,6 +41,8 @@ enum Lesson {
 	EXPERIENCE,
 	DASH,
 	SHIELD,
+	CHEST,
+	BUILD,
 	FINISH
 }
 
@@ -85,6 +89,15 @@ const DIALOGUE = [
 	+ "Press Q to activate your temporary shield. "
 	+ "It blocks incoming damage for a short time.\n"
 	+ "In real runs, dash and shield must be unlocked through upgrades.",
+	
+	"Apparently, someone left supplies lying around.\n"
+	+ "Approach the golden chest and press E to open it. "
+	+ "Chests reward you with free upgrades.",
+
+	"Press TAB to inspect your current statistics and "
+	+ "every upgrade you've collected.\n"
+	+ "Some powerful upgrades have drawbacks. "
+	+ "Press TAB again when you're done.",
 
 	"You're technically qualified now."
 ]
@@ -96,6 +109,8 @@ var arena
 var game_ui
 
 var target
+
+var chest_manager
 
 var distance_walked: float = 0.0
 var last_position: Vector2
@@ -109,35 +124,50 @@ var dialogue_label: Label
 
 func _ready() -> void:
 
+	set_physics_process(false)
+
 	if not GameState.tutorial_mode:
-
-		set_physics_process(false)
-
 		return
 
-	player = get_parent().get_node("Player")
+	call_deferred("initialize_tutorial")
 
-	player.upgrade_requested.connect(
-		_on_tutorial_upgrade_requested
-	)
+func initialize_tutorial() -> void:
+
+	player = get_parent().get_node("Player")
 
 	arena = get_parent().get_node("Arena")
 
 	game_ui = get_parent().get_node("GameUI")
 
+	chest_manager = get_parent().get_node("ChestManager")
+
 	last_position = player.global_position
 
-	# No wave counter during training
+	# Verify HUD initialization
+	if not is_instance_valid(game_ui.wave_label):
+
+		push_error("GameUI wave label was not initialized!")
+		return
+
 	game_ui.wave_label.hide()
 
 	build_dialogue_ui()
 
 	player.upgrade_requested.connect(
+		_on_tutorial_upgrade_requested
+	)
+
+	player.upgrade_requested.connect(
 		on_tutorial_level_up
+	)
+
+	game_ui.tutorial_build_completed.connect(
+		_on_build_tutorial_completed
 	)
 
 	begin_lesson()
 
+	set_physics_process(true)
 
 func build_dialogue_ui() -> void:
 
@@ -219,9 +249,10 @@ func begin_lesson() -> void:
 
 	dialogue_panel.show()
 
-	lesson_label.text = "NARRATOR | LESSON %d / 12" % (
-		step + 1
-	)
+	lesson_label.text = "NARRATOR | LESSON %d / %d" % [
+		step + 1,
+		DIALOGUE.size()
+	]
 
 	dialogue_label.text = DIALOGUE[step]
 
@@ -297,6 +328,18 @@ func begin_lesson() -> void:
 			player.shield_unlocked = true
 
 			player.shield_timer = 0.0
+
+		Lesson.CHEST:
+
+			chest_manager.spawn_training_chest(
+				spawn_point(150.0)
+			)
+
+		Lesson.BUILD:
+
+			game_ui.tutorial_build_allowed = true
+
+			game_ui.build_overview_seen = false
 
 		Lesson.FINISH:
 
@@ -375,6 +418,13 @@ func _physics_process(_delta: float) -> void:
 
 					advance()
 
+		Lesson.CHEST:
+
+			if chest_manager.training_chest_opened:
+
+				if player.pending_upgrades == 0:
+
+					advance()
 
 func advance() -> void:
 
@@ -484,6 +534,11 @@ func finish_tutorial() -> void:
 		+ "Collect health pickups to recover health.\n"
 		+ "Chain kills within 3 seconds to build combos.\n\n"
 
+		+ "BUILD & EXPLORATION\n"
+		+ "Find golden chests and press E for free upgrades.\n"
+		+ "Powerful upgrades may come with drawbacks.\n"
+		+ "Press TAB to review your stats and acquired upgrades.\n\n"
+
 		+ "SCORE\n"
 		+ "Earn points from kills, bosses and survival time.\n"
 		+ "Reach 150,000 points to achieve S+ rank.\n\n"
@@ -498,7 +553,7 @@ func finish_tutorial() -> void:
 
 func on_tutorial_level_up() -> void:
 
-	if step == Lesson.EXPERIENCE:
+	if step == Lesson.EXPERIENCE or step == Lesson.CHEST:
 
 		dialogue_panel.hide()
 
@@ -529,3 +584,12 @@ func _on_tutorial_upgrade_requested() -> void:
 			"tutorial_rarity",
 			true
 		)
+
+func _on_build_tutorial_completed() -> void:
+
+	if step != Lesson.BUILD:
+		return
+
+	game_ui.tutorial_build_allowed = false
+
+	advance()

@@ -12,6 +12,10 @@ var upgrade_subtitle: Label
 
 var build_overlay: ColorRect
 
+var tutorial_build_allowed: bool = false
+
+var build_overview_seen: bool = false
+
 var build_overview_stats: RichTextLabel
 var build_overview_list: RichTextLabel
 
@@ -87,6 +91,8 @@ var xp_bar: ProgressBar
 var hp_label: Label
 var level_label: Label
 var ability_label: Label
+
+signal tutorial_build_completed
 
 var boss_panel: VBoxContainer
 var boss_bar: ProgressBar
@@ -1795,6 +1801,10 @@ func build_overview_menu() -> void:
 
 	build_overlay.hide()
 
+	build_overview_seen = true
+
+	get_tree().paused = false
+
 
 func create_overview_panel(
 	parent: Control,
@@ -2035,9 +2045,15 @@ func _input(event: InputEvent) -> void:
 
 			build_overlay.hide()
 
+			build_overview_seen = true
+
 			get_tree().paused = false
 
 			get_viewport().set_input_as_handled()
+
+			if GameState.tutorial_mode and tutorial_build_allowed:
+
+				tutorial_build_completed.emit()
 
 		return
 
@@ -2045,7 +2061,10 @@ func _input(event: InputEvent) -> void:
 	if not event.is_action_pressed("build_overview"):
 		return
 
-	if is_game_over or GameState.tutorial_mode:
+	if is_game_over:
+		return
+
+	if GameState.tutorial_mode and not tutorial_build_allowed:
 		return
 
 	if get_tree().paused:
