@@ -2,7 +2,7 @@
 
 Major changes and additions to Knife to a Gunfight.
 
-## v1.2.1 — Loot & Loadouts
+## v1.2.2 — Loot & Loadouts
 
 ### Added
 

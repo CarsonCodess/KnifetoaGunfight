@@ -66,14 +66,14 @@ func _ready() -> void:
 		spawn_wave - 6
 	)
 
-	# Scale health by boss number AND current wave
+	# Boss health scaling
 	max_health = (
 		600.0
 		* pow(2.0, boss_number - 1)
 		* pow(1.08, late_waves)
 	)
 
-	# Scale bullet damage
+	# Boss damage scaling
 	bullet_damage = (
 		(bullet_damage + 6.0 * (boss_number - 1))
 		* pow(1.15, late_waves)
@@ -96,6 +96,11 @@ func _ready() -> void:
 				max_health,
 				player_damage * 12.0
 			)
+
+		# Apply buffs after minimum health calculation
+		max_health *= 1.25
+
+		bullet_damage *= 1.10
 
 	health = max_health
 

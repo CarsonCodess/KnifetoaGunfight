@@ -6,7 +6,7 @@
 
 Dodge incoming fire, close the distance, strike at the right moment, and build a character capable of surviving increasingly unreasonable numbers of enemies. It starts as a bad decision and quickly turns into absolute chaos.
 
-**Version:** v1.2.1 — Loot & Loadouts
+**Version:** v1.2.2 — Loot & Loadouts
 
 ## What's new — Loot & Loadouts
 

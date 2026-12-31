@@ -108,13 +108,13 @@ func _ready() -> void:
 	# Enemy health
 	health *= (
 		(1.0 + 0.08 * early_waves)
-		* pow(1.16, late_waves)
+		* pow(1.22, late_waves)
 	)
 
 	# Enemy damage
 	bullet_damage *= (
 		(1.0 + 0.04 * early_waves)
-		* pow(1.22, late_waves)
+		* pow(1.28, late_waves)
 	)
 
 	# Enemy movement speed
@@ -125,8 +125,8 @@ func _ready() -> void:
 
 	# Faster attacks in late-game waves
 	fire_interval *= maxf(
-		0.65,
-		pow(0.985, late_waves)
+		0.50,
+		pow(0.975, late_waves)
 	)
 
 	# Faster projectiles
@@ -134,6 +134,8 @@ func _ready() -> void:
 		1.35,
 		1.0 + 0.012 * late_waves
 	)
+	
+	apply_endgame_scaling()
 
 	$NeonBody.style_index = int(weapon_type) + 1
 
@@ -641,3 +643,76 @@ func update_separation(delta: float) -> void:
 	):
 
 		velocity = adjusted_direction * current_speed
+
+func apply_endgame_scaling() -> void:
+
+	if GameState.tutorial_mode:
+		return
+
+	if spawn_wave <= 8:
+		return
+
+	var current_player = get_tree().get_first_node_in_group(
+		"player"
+	)
+
+	if not is_instance_valid(current_player):
+		return
+
+	var pressure = clampf(
+		float(spawn_wave - 8) / 8.0,
+		0.0,
+		1.0
+	)
+
+	var health_factor: float = 1.0
+	var damage_fraction: float = 0.02
+
+	match weapon_type:
+
+		Weapon.PISTOL:
+
+			health_factor = 1.15
+			damage_fraction = 0.025
+
+		Weapon.SHOTGUN:
+
+			health_factor = 1.50
+			damage_fraction = 0.009
+
+		Weapon.SNIPER:
+
+			health_factor = 1.0
+			damage_fraction = 0.08
+
+		Weapon.ASSAULT_RIFLE:
+
+			health_factor = 1.80
+			damage_fraction = 0.017
+
+		Weapon.SMG:
+
+			health_factor = 1.30
+			damage_fraction = 0.0085
+
+	var minimum_health: float = (
+		current_player.lunge_damage
+		* health_factor
+		* pressure
+	)
+
+	var minimum_damage: float = (
+		current_player.max_health
+		* damage_fraction
+		* pressure
+	)
+
+	health = maxf(
+		health,
+		minimum_health
+	)
+
+	bullet_damage = maxf(
+		bullet_damage,
+		minimum_damage
+	)

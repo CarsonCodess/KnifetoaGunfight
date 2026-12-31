@@ -1,6 +1,6 @@
 extends Node
 
-const GAME_VERSION = "1.2.1"
+const GAME_VERSION = "1.2.2"
 
 const GAME_SCENE = "res://scenes/world/game.tscn"
 const MAIN_MENU = "res://scenes/ui/main_menu.tscn"

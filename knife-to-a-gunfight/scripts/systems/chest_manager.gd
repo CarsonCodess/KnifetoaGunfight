@@ -2,8 +2,8 @@ extends Node2D
 
 @export var first_chest_time: float = 15.0
 
-@export var min_spawn_interval: float = 40.0
-@export var max_spawn_interval: float = 45.0
+@export var min_spawn_interval: float = 45.0
+@export var max_spawn_interval: float = 60.0
 
 @export var max_chests: int = 2
 
