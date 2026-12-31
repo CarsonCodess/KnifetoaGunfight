@@ -8,6 +8,8 @@ var xp: int = 0
 var xp_needed: int = 18
 var pending_upgrades: int = 0
 
+var upgrade_history: Dictionary = {}
+
 # Rare upgrades
 var vampirism_heal: float = 0.0
 var critical_chance: float = 0.0
@@ -844,6 +846,11 @@ func apply_upgrade(
 		_:
 			if not apply_loadout_upgrade(upgrade_id):
 				return false
+
+	# Record successfully acquired upgrades
+	upgrade_history[upgrade_id] = (
+		upgrade_history.get(upgrade_id, 0) + 1
+	)
 
 	pending_upgrades -= 1
 

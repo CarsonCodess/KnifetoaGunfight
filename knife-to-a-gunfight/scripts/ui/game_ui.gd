@@ -10,6 +10,32 @@ var low_health_fx
 
 var upgrade_subtitle: Label
 
+var build_overlay: ColorRect
+
+var build_overview_stats: RichTextLabel
+var build_overview_list: RichTextLabel
+
+const UPGRADE_NAMES = {
+	"health": "Second Wind",
+	"speed": "Adrenaline",
+	"damage": "Sharpened Edge",
+	"dash": "Dash",
+	"shield": "Shield",
+	"vampirism": "Vampirism",
+	"overdrive": "Overdrive",
+	"critical_strike": "Critical Strike",
+	"extended_blade": "Extended Blade",
+	"second_chance": "Second Chance",
+	"glass_cannon": "Glass Cannon",
+	"juggernaut": "Juggernaut",
+	"quick_hands": "Quick Hands",
+	"kinetic_blade": "Kinetic Blade",
+	"afterburner": "Afterburner",
+	"reinforced_shield": "Reinforced Shield",
+	"last_stand": "Last Stand",
+	"momentum": "Momentum"
+}
+
 const LOADOUT_CARDS = {
 
 	"glass_cannon":
@@ -124,6 +150,8 @@ func _ready() -> void:
 	add_child(run_menu)
 
 	run_menu.hide()
+	
+	build_overview_menu()
 
 	if is_instance_valid(player):
 
@@ -476,7 +504,7 @@ func show_upgrades() -> void:
 
 			selected_ids[randi_range(0, 2)] = "second_chance"
 
-	# 20% chance of a special rare upgrade
+	# 30% chance of a special rare upgrade
 	elif special_roll < 0.31:
 
 		if not rare_pool.is_empty():
@@ -1677,3 +1705,365 @@ func play_results_voice(
 			true,
 			80
 		)
+
+func build_overview_menu() -> void:
+
+	build_overlay = ColorRect.new()
+
+	add_child(build_overlay)
+
+	build_overlay.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+
+	build_overlay.color = Color(0.03, 0.04, 0.06, 0.94)
+
+	build_overlay.z_index = 10
+
+	build_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	# Center the content
+	var center = CenterContainer.new()
+
+	build_overlay.add_child(center)
+
+	center.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+
+	var content = VBoxContainer.new()
+
+	content.theme = ARCADE.make_theme()
+
+	content.add_theme_constant_override(
+		"separation",
+		18
+	)
+
+	center.add_child(content)
+
+	# Title
+	var title = Label.new()
+
+	title.text = "CURRENT BUILD"
+
+	ARCADE.style_heading(title, 32)
+
+	title.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+
+	content.add_child(title)
+
+	# Two columns
+	var columns = HBoxContainer.new()
+
+	columns.add_theme_constant_override(
+		"separation",
+		20
+	)
+
+	content.add_child(columns)
+
+	# Statistics
+	build_overview_stats = create_overview_panel(
+		columns,
+		"STATISTICS"
+	)
+
+	# Upgrade history
+	build_overview_list = create_overview_panel(
+		columns,
+		"ACQUIRED UPGRADES"
+	)
+
+	# Close instructions
+	var instructions = Label.new()
+
+	instructions.text = "[TAB] CLOSE BUILD OVERVIEW"
+
+	instructions.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+
+	instructions.add_theme_color_override(
+		"font_color",
+		Color.LIGHT_GRAY
+	)
+
+	content.add_child(instructions)
+
+	build_overlay.hide()
+
+
+func create_overview_panel(
+	parent: Control,
+	heading: String
+) -> RichTextLabel:
+
+	var panel = PanelContainer.new()
+
+	panel.custom_minimum_size = Vector2(360, 420)
+
+	parent.add_child(panel)
+
+	var style = StyleBoxFlat.new()
+
+	style.bg_color = Color("#0C1120")
+	style.border_color = Color("#334F65")
+
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	style.set_content_margin_all(16.0)
+
+	panel.add_theme_stylebox_override(
+		"panel",
+		style
+	)
+
+	var content = VBoxContainer.new()
+
+	content.add_theme_constant_override(
+		"separation",
+		12
+	)
+
+	panel.add_child(content)
+
+	var title = Label.new()
+
+	title.text = heading
+
+	title.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+
+	title.add_theme_font_size_override(
+		"font_size",
+		22
+	)
+
+	title.add_theme_color_override(
+		"font_color",
+		Color("#00E5FF")
+	)
+
+	content.add_child(title)
+
+	content.add_child(HSeparator.new())
+
+	var information = RichTextLabel.new()
+
+	information.bbcode_enabled = true
+
+	information.scroll_active = true
+
+	information.size_flags_vertical = (
+		Control.SIZE_EXPAND_FILL
+	)
+
+	information.add_theme_font_size_override(
+		"normal_font_size",
+		18
+	)
+
+	content.add_child(information)
+
+	return information
+
+func refresh_build_overview() -> void:
+
+	if not is_instance_valid(player):
+		return
+
+	var damage_multiplier: float = 1.0
+
+	var last_stand_active = (
+		player.acquired_loadout_upgrades.has("last_stand")
+		and player.health <= player.max_health * 0.35
+	)
+
+	if last_stand_active:
+
+		damage_multiplier = 1.40
+
+	var stats = PackedStringArray()
+
+	stats.append(
+		"Health: %d / %d" % [
+			roundi(player.health),
+			roundi(player.max_health)
+		]
+	)
+
+	stats.append(
+		"Move speed: %d px/s" % roundi(player.move_speed)
+	)
+
+	stats.append(
+		"Stab damage: %.1f" % (
+			player.stab_damage * damage_multiplier
+		)
+	)
+
+	stats.append(
+		"Lunge damage: %.1f" % (
+			player.lunge_damage * damage_multiplier
+		)
+	)
+
+	stats.append(
+		"Stab cooldown: %.2fs" % player.stab_cooldown
+	)
+
+	stats.append(
+		"Lunge cooldown: %.2fs" % player.lunge_cooldown
+	)
+
+	stats.append(
+		"Lunge speed: %d px/s" % roundi(player.lunge_speed)
+	)
+
+	stats.append(
+		"Critical chance: %d%%" % roundi(
+			player.critical_chance * 100.0
+		)
+	)
+
+	stats.append(
+		"Blade reach: +%d%%" % roundi(
+			(player.blade_range_multiplier - 1.0) * 100.0
+		)
+	)
+
+	stats.append(
+		"Vampirism: %d HP / kill" % roundi(
+			player.vampirism_heal
+		)
+	)
+
+	if player.dash_unlocked:
+
+		stats.append(
+			"Dash: %.2fs cooldown" % player.dash_cooldown
+		)
+
+	else:
+
+		stats.append("Dash: LOCKED")
+
+	if player.shield_unlocked:
+
+		stats.append(
+			"Shield: %.1fs / %.1fs CD" % [
+				player.shield_duration,
+				player.shield_cooldown
+			]
+		)
+
+	else:
+
+		stats.append("Shield: LOCKED")
+
+	if last_stand_active:
+
+		stats.append(
+			"[color=#FF416C]LAST STAND ACTIVE[/color]"
+		)
+
+	build_overview_stats.text = "\n".join(stats)
+
+	# Refresh acquired upgrades
+	var upgrades = PackedStringArray()
+
+	for id in player.upgrade_history:
+
+		var count: int = player.upgrade_history[id]
+
+		var upgrade_name: String = UPGRADE_NAMES.get(
+			id,
+			id.capitalize()
+		)
+
+		var color: String = "#FFFFFF"
+
+		if id == "second_chance":
+
+			color = "#FFD700"
+
+			if player.second_chance_used:
+
+				upgrade_name += " (USED)"
+
+		elif id in ["dash", "shield"]:
+
+			color = "#FFD700"
+
+		elif id not in ["health", "speed", "damage"]:
+
+			color = "#6495ED"
+
+		upgrades.append(
+			"[color=%s]%s x%d[/color]" % [
+				color,
+				upgrade_name,
+				count
+			]
+		)
+
+	if upgrades.is_empty():
+
+		upgrades.append(
+			"[color=#A0AEC0]No upgrades acquired yet.[/color]"
+		)
+
+	build_overview_list.text = "\n".join(upgrades)
+	
+func _input(event: InputEvent) -> void:
+
+	if not is_instance_valid(build_overlay):
+		return
+
+	if event.is_echo():
+		return
+
+	# Close an existing build overview
+	if build_overlay.visible:
+
+		if event.is_action_pressed("build_overview") \
+		or event.is_action_pressed("pause"):
+
+			build_overlay.hide()
+
+			get_tree().paused = false
+
+			get_viewport().set_input_as_handled()
+
+		return
+
+	# Only open during normal gameplay
+	if not event.is_action_pressed("build_overview"):
+		return
+
+	if is_game_over or GameState.tutorial_mode:
+		return
+
+	if get_tree().paused:
+		return
+
+	if not is_instance_valid(player):
+		return
+
+	if player.death_started:
+		return
+
+	if overlay.visible or run_menu.visible:
+		return
+
+	refresh_build_overview()
+
+	build_overlay.show()
+
+	get_tree().paused = true
+
+	get_viewport().set_input_as_handled()
